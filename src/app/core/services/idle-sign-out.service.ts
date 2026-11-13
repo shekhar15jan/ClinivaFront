@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { TenantContextService } from './tenant-context.service';
 
-/** Signed out after this long without a key, click, touch or scroll (HIPAA 164.312(a)(2)(iii), automatic logoff). */
+/** Signed out after this long without a key, click, touch or scroll (automatic logoff). */
 export const IDLE_LIMIT_MS = 15 * 60 * 1000;
 /** Warned this long before. */
 export const IDLE_WARNING_MS = 60 * 1000;
