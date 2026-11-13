@@ -37,6 +37,19 @@ export interface AuthResponse {
   tenant: TenantInfo;
 }
 
+/** The answer to the emailed code when the person (or the clinic) also asks for a WhatsApp code: no session yet. */
+export interface SecondStepRequired {
+  requiresSecondStep: true;
+  /** The WhatsApp number the code went to, with all but the last two digits hidden. */
+  maskedNumber: string;
+}
+
+export interface VerifySecondStepRequest {
+  email: string;
+  code: string;
+  tenantCode?: string;
+}
+
 export type LoginStep = 'credentials' | 'otp';
 
 /** `tenantCode`: the clinic in the sign-in link; picks the right account when an email is used at several clinics. */

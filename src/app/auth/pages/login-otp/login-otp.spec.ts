@@ -8,7 +8,8 @@ import { vi } from 'vitest';
 function createLoginOtp() {
   const verifyOtp = vi.fn().mockReturnValue(of({ success: true, data: {} }));
   const sendOtp = vi.fn().mockReturnValue(of({ success: true }));
-  const authSpy = { verifyOtp, sendOtp, pendingEmail: 'admin@cliniva.com', loginStep: { set: vi.fn() } };
+  const verifySecondStep = vi.fn().mockReturnValue(of({ success: true, data: { user: { role: 'DOCTOR' } } }));
+  const authSpy = { verifyOtp, verifySecondStep, sendOtp, pendingEmail: 'admin@cliniva.com', loginStep: { set: vi.fn() } };
   const routerSpy = { navigate: vi.fn() };
   const route = { parent: { snapshot: { params: { hospitalCode: 'test-hospital' } } } };
 
@@ -24,6 +25,43 @@ function createLoginOtp() {
   component.ngOnInit();
   return { component, authSpy, routerSpy };
 }
+
+describe('LoginOtp optional WhatsApp second step', () => {
+  it('asks for the WhatsApp code when the emailed code was right but no session was issued', () => {
+    const { component, authSpy, routerSpy } = createLoginOtp();
+    authSpy.verifyOtp.mockReturnValue(of({ success: true, data: { requiresSecondStep: true, maskedNumber: '+**********45' } }));
+    component.digits = ['1', '2', '3', '4', '5', '6'];
+    component.verifyOtp();
+    expect(component.awaitingSecondStep).toBe(true);
+    expect(component.secondStepNumber).toBe('+**********45');
+    expect(component.digits.every((d) => d === '')).toBe(true);
+    expect(routerSpy.navigate).not.toHaveBeenCalled();
+  });
+
+  it('sends the next code to the second-step call and then signs in', () => {
+    const { component, authSpy, routerSpy } = createLoginOtp();
+    authSpy.verifyOtp.mockReturnValue(of({ success: true, data: { requiresSecondStep: true, maskedNumber: '+**********45' } }));
+    component.digits = ['1', '2', '3', '4', '5', '6'];
+    component.verifyOtp();
+    component.digits = ['6', '5', '4', '3', '2', '1'];
+    component.verifyOtp();
+    expect(authSpy.verifySecondStep).toHaveBeenCalledWith({ email: 'admin@cliniva.com', code: '654321', tenantCode: 'test-hospital' });
+    expect(authSpy.verifyOtp).toHaveBeenCalledTimes(1);
+    expect(routerSpy.navigate).toHaveBeenCalled();
+  });
+
+  it('shows the server message when the WhatsApp code is wrong', () => {
+    const { component, authSpy } = createLoginOtp();
+    authSpy.verifyOtp.mockReturnValue(of({ success: true, data: { requiresSecondStep: true, maskedNumber: '+**********45' } }));
+    authSpy.verifySecondStep.mockReturnValue(throwError(() => ({ error: { message: 'Invalid or expired code' } })));
+    component.digits = ['1', '2', '3', '4', '5', '6'];
+    component.verifyOtp();
+    component.digits = ['0', '0', '0', '0', '0', '0'];
+    component.verifyOtp();
+    expect(component.errorMessage).toBe('Invalid or expired code');
+    expect(component.awaitingSecondStep).toBe(true);
+  });
+});
 
 describe('LoginOtp', () => {
   it('should create', () => {

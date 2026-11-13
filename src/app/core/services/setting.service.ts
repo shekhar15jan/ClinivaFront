@@ -5,6 +5,12 @@ import { ApiResponse } from '../models/common.model';
 import { ClinicProfile, ClinicSettings } from '../models/setting.model';
 import { environment } from '../../../environments/environment';
 
+export interface WhatsAppSettings {
+  reminders: boolean;
+  secondStep: boolean;
+  available: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SettingService {
   private http = inject(HttpClient);
@@ -32,6 +38,15 @@ export class SettingService {
 
   setReminders(enabled: boolean): Observable<ApiResponse<{ enabled: boolean }>> {
     return this.http.put<ApiResponse<{ enabled: boolean }>>(`${this.baseUrl}/reminders`, { enabled });
+  }
+
+  /** WhatsApp reminders and the optional WhatsApp second sign-in step; `available` is false until the platform has WhatsApp. */
+  getWhatsApp(): Observable<ApiResponse<WhatsAppSettings>> {
+    return this.http.get<ApiResponse<WhatsAppSettings>>(`${this.baseUrl}/whatsapp`);
+  }
+
+  setWhatsApp(reminders: boolean, secondStep: boolean): Observable<ApiResponse<WhatsAppSettings>> {
+    return this.http.put<ApiResponse<WhatsAppSettings>>(`${this.baseUrl}/whatsapp`, { reminders, secondStep });
   }
 
   get(): Observable<ApiResponse<ClinicSettings>> {

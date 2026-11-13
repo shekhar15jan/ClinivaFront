@@ -22,7 +22,7 @@ const saved: ClinicSettings = {
 const ok = (data: ClinicSettings) => ({ success: true, data, message: 'ok', timestamp: '', requestId: 'r' });
 
 describe('ClinicSettingsPage', () => {
-  let service: { get: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; uploadLogo: ReturnType<typeof vi.fn>; removeLogo: ReturnType<typeof vi.fn>; getReminders: ReturnType<typeof vi.fn>; setReminders: ReturnType<typeof vi.fn>; getOnlineBooking: ReturnType<typeof vi.fn>; setOnlineBooking: ReturnType<typeof vi.fn> };
+  let service: { get: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; uploadLogo: ReturnType<typeof vi.fn>; removeLogo: ReturnType<typeof vi.fn>; getReminders: ReturnType<typeof vi.fn>; setReminders: ReturnType<typeof vi.fn>; getOnlineBooking: ReturnType<typeof vi.fn>; setOnlineBooking: ReturnType<typeof vi.fn>; getWhatsApp: ReturnType<typeof vi.fn>; setWhatsApp: ReturnType<typeof vi.fn> };
   let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   function create() {
@@ -33,6 +33,8 @@ describe('ClinicSettingsPage', () => {
       removeLogo: vi.fn().mockReturnValue(of(ok({ ...saved, logoUrl: null }))),
       getReminders: vi.fn().mockReturnValue(of({ success: true, data: { enabled: true } })),
       getOnlineBooking: vi.fn().mockReturnValue(of({ success: true, data: { enabled: false } })),
+      getWhatsApp: vi.fn().mockReturnValue(of({ success: true, data: { reminders: false, secondStep: false, available: false } })),
+      setWhatsApp: vi.fn().mockImplementation((reminders: boolean, secondStep: boolean) => of({ success: true, data: { reminders, secondStep, available: true } })),
       setOnlineBooking: vi.fn().mockReturnValue(of({ success: true, data: { enabled: true } })),
       setReminders: vi.fn().mockImplementation((enabled: boolean) => of({ success: true, data: { enabled } })),
     };
@@ -263,6 +265,33 @@ describe('ClinicSettingsPage', () => {
       c.save();
 
       expect(service.setOnlineBooking).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe('WhatsApp choices', () => {
+    it('are read from the server, unavailable until the platform has WhatsApp', () => {
+      const c = create();
+      expect(c.whatsAppAvailable).toBe(false);
+      service.getWhatsApp.mockReturnValue(of({ success: true, data: { reminders: true, secondStep: false, available: true } }));
+      c.load();
+      expect(c.whatsAppReminders).toBe(true);
+      expect(c.whatsAppAvailable).toBe(true);
+    });
+
+    it('stay off and are not sent while WhatsApp is not available', () => {
+      const c = create();
+      c.save();
+      expect(service.setWhatsApp).not.toHaveBeenCalled();
+    });
+
+    it('are saved with the other switches when available', () => {
+      const c = create();
+      service.getWhatsApp.mockReturnValue(of({ success: true, data: { reminders: false, secondStep: false, available: true } }));
+      c.load();
+      c.whatsAppReminders = true;
+      c.whatsAppSecondStep = true;
+      c.save();
+      expect(service.setWhatsApp).toHaveBeenCalledWith(true, true);
     });
   });
 });

@@ -34,6 +34,10 @@ export class LoginOtp implements OnInit {
   set passwordChangeRequired(value: boolean) { this._passwordChangeRequired.set(value); }
   email = '';
   hospitalCode = '';
+  /** Set when the emailed code was right and a WhatsApp code is now also needed. */
+  private readonly _secondStepNumber = signal<string>('');
+  get secondStepNumber(): string { return this._secondStepNumber(); }
+  get awaitingSecondStep(): boolean { return this._secondStepNumber() !== ''; }
 
   goToChangePassword(): void {
     this.router.navigate([`/${this.hospitalCode}/change-password`]);
@@ -76,15 +80,22 @@ export class LoginOtp implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.authService
-      .verifyOtp({
-        email: this.email,
-        otp: this.otpCode,
-        tenantCode: this.hospitalCode,
-      })
+    const second = this.awaitingSecondStep;
+    const call = second
+      ? this.authService.verifySecondStep({ email: this.email, code: this.otpCode, tenantCode: this.hospitalCode })
+      : this.authService.verifyOtp({ email: this.email, otp: this.otpCode, tenantCode: this.hospitalCode });
+    call
       .subscribe({
         next: (response) => {
           this.isLoading = false;
+          const raw = response.data as unknown as { requiresSecondStep?: boolean; maskedNumber?: string } | undefined;
+          if (response.success && raw?.requiresSecondStep) {
+            // The emailed code was right; now the code sent to WhatsApp.
+            this.digits = ['', '', '', '', '', ''];
+            this._secondStepNumber.set(raw.maskedNumber || 'your WhatsApp');
+            this.otpInputs?.first?.nativeElement.focus();
+            return;
+          }
           if (response.success && response.data) {
             // A patient goes to their own portal; staff to the clinic dashboard.
             this.router.navigate([homePathFor(response.data.user?.role, this.hospitalCode)]);
@@ -99,6 +110,11 @@ export class LoginOtp implements OnInit {
   }
 
   resendOtp(): void {
+    if (this.awaitingSecondStep) {
+      // The WhatsApp code is sent again by signing in again with a new emailed code.
+      this._secondStepNumber.set('');
+      this.digits = ['', '', '', '', '', ''];
+    }
     if (this.email && this.hospitalCode) {
       this.authService.sendOtp({ email: this.email, tenantCode: this.hospitalCode }).subscribe();
     }

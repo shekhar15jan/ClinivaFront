@@ -14,6 +14,7 @@ const routes: Routes = [
   { path: 'profile', component: MyProfile },
   { path: 'privacy', loadComponent: () => import('./pages/my-privacy/my-privacy').then((m) => m.MyPrivacy) },
   { path: 'help', loadComponent: () => import('../help/help-page').then((m) => m.HelpPageComponent) },
+  { path: 'my-security', loadComponent: () => import('../security/my-security-page').then((m) => m.MySecurityPageComponent) },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
 ];
 

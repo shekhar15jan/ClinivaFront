@@ -95,6 +95,7 @@ export const routes: Routes = [
           { path: 'accounting-link', loadComponent: () => import('./modules/accounting-link/accounting-link-page').then(m => m.AccountingLinkPageComponent) },
           { path: 'privacy', loadComponent: () => import('./modules/privacy/privacy-page').then(m => m.PrivacyPageComponent) },
           { path: 'help', loadComponent: () => import('./modules/help/help-page').then(m => m.HelpPageComponent) },
+          { path: 'my-security', loadComponent: () => import('./modules/security/my-security-page').then(m => m.MySecurityPageComponent) },
           { path: 'my-payouts', loadComponent: () => import('./modules/payouts/my-payouts').then(m => m.MyPayoutsComponent) },
           { path: 'analytics', loadComponent: () => import('./modules/analytics/analytics-page').then(m => m.AnalyticsPageComponent) },
           {

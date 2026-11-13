@@ -51,6 +51,11 @@ import { designation, displayName, initials } from '../../core/utils/user-displa
                 <span class="material-symbols-outlined text-[22px]">help</span>
                 <span class="text-sm font-medium">Help</span>
               </button>
+              <button id="drawer-my-security" type="button" (click)="openMySecurity()"
+                class="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors border-l-4 border-transparent text-left">
+                <span class="material-symbols-outlined text-[22px]">lock</span>
+                <span class="text-sm font-medium">My sign-in security</span>
+              </button>
             </nav>
 
             @if (authService.currentUser(); as user) {
@@ -113,6 +118,14 @@ export class MobileDrawer {
     const isPatient = this.authService.currentUserValue?.role === 'PATIENT';
     this.closed.emit();
     this.router.navigate(isPatient ? ['/', clinic, 'patient', 'help'] : ['/', clinic, 'help']);
+  }
+
+  /** The person's own WhatsApp number and second sign-in step: staff at /:clinic/my-security, patients in their portal. */
+  openMySecurity(): void {
+    const clinic = this.router.url.split('?')[0].split('/').filter(Boolean)[0] ?? '';
+    const isPatient = this.authService.currentUserValue?.role === 'PATIENT';
+    this.closed.emit();
+    this.router.navigate(isPatient ? ['/', clinic, 'patient', 'my-security'] : ['/', clinic, 'my-security']);
   }
 
   /** Signs out for real: the server revokes the session and clears its cookie, as the desktop sidebar does. */

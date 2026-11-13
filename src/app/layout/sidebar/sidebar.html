@@ -31,6 +31,12 @@
     <span class="text-sm font-medium">Help</span>
   </a>
 
+  <a [routerLink]="isPatient() ? 'patient/my-security' : 'my-security'" id="sidebar-my-security" routerLinkActive="bg-blue-100 font-bold"
+    class="mx-2 mb-2 flex items-center gap-3 px-3 py-2.5 rounded-lg text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors">
+    <span class="material-symbols-outlined text-[22px]">lock</span>
+    <span class="text-sm font-medium">My sign-in security</span>
+  </a>
+
   @if (authService.currentUser(); as user) {
     <div class="p-4 border-t border-outline-variant">
       <div class="flex items-center gap-3 mb-3">

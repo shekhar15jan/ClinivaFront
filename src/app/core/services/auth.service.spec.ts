@@ -109,6 +109,36 @@ describe('AuthService', () => {
     });
   });
 
+  describe('optional WhatsApp second step', () => {
+    it('does not start a session when the server asks for the second code', () => {
+      service.verifyOtp({ email: 'test@cliniva.com', otp: '123456' }).subscribe((res) => {
+        expect((res.data as unknown as { requiresSecondStep: boolean }).requiresSecondStep).toBe(true);
+        expect(service.isLoggedIn()).toBe(false);
+      });
+      httpMock.expectOne(`${service['apiUrl']}/auth/verify-otp`)
+        .flush({ success: true, data: { requiresSecondStep: true, maskedNumber: '+**********45' } });
+    });
+
+    it('verifySecondStep posts the WhatsApp code and stores the session', () => {
+      service.verifySecondStep({ email: 'test@cliniva.com', code: '654321', tenantCode: 'sai' }).subscribe((res) => {
+        expect(res.data?.token).toBe('second-token');
+        expect(service.isLoggedIn()).toBe(true);
+      });
+      const req = httpMock.expectOne(`${service['apiUrl']}/auth/verify-second-step`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ email: 'test@cliniva.com', code: '654321', tenantCode: 'sai' });
+      expect(req.request.withCredentials).toBe(true);
+      req.flush({ success: true, data: { token: 'second-token', refreshToken: 'r', user: { id: 'u1', email: 'test@cliniva.com', role: 'DOCTOR' } } });
+    });
+
+    it('verifySecondStep stores nothing when the code is refused', () => {
+      service.verifySecondStep({ email: 'test@cliniva.com', code: '000000' }).subscribe({ error: () => undefined });
+      httpMock.expectOne(`${service['apiUrl']}/auth/verify-second-step`)
+        .flush({ success: false, message: 'Invalid code' }, { status: 401, statusText: 'Unauthorized' });
+      expect(service.isLoggedIn()).toBe(false);
+    });
+  });
+
   describe('session management', () => {
     it('isLoggedIn should return false initially', () => {
       expect(service.isLoggedIn()).toBe(false);

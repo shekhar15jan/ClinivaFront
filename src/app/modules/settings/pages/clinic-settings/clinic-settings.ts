@@ -270,6 +270,31 @@ import { ExchangeRatesComponent } from './exchange-rates';
             </label>
             <label class="flex items-center gap-3 cursor-pointer">
               <input
+                id="whatsapp-reminders"
+                type="checkbox"
+                [(ngModel)]="whatsAppReminders"
+                [disabled]="!whatsAppAvailable"
+                class="w-4 h-4 rounded border-gray-300 text-[#0052CC] focus:ring-[#0052CC] disabled:opacity-50"
+              />
+              <span class="text-sm text-[#475569]">Also send the appointment reminder on WhatsApp</span>
+            </label>
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input
+                id="whatsapp-second-step"
+                type="checkbox"
+                [(ngModel)]="whatsAppSecondStep"
+                [disabled]="!whatsAppAvailable"
+                class="w-4 h-4 rounded border-gray-300 text-[#0052CC] focus:ring-[#0052CC] disabled:opacity-50"
+              />
+              <span class="text-sm text-[#475569]">Ask everyone who has added a WhatsApp number for a second code at sign-in</span>
+            </label>
+            @if (!whatsAppAvailable) {
+              <p id="whatsapp-unavailable" class="text-xs text-slate-600 pl-7">
+                WhatsApp messages are not available yet. They switch on once CodeAtCloud has connected WhatsApp.
+              </p>
+            }
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input
                 id="online-booking"
                 type="checkbox"
                 [(ngModel)]="onlineBooking"
@@ -446,10 +471,29 @@ export class ClinicSettingsPage implements OnInit {
   /** Patients get an email the day before their appointment (saved with the other settings). */
   appointmentReminders = true;
   onlineBooking = false;
+  whatsAppReminders = false;
+  whatsAppSecondStep = false;
+  whatsAppAvailable = false;
 
   ngOnInit(): void {
     this.load();
     this.currencyService.currencies().subscribe({ next: (list) => this.currencies.set(list), error: () => undefined });
+  }
+
+  /** The last two switches, saved one after the other (they change the same clinic row). */
+  private saveRest(): void {
+    this.settingService.setOnlineBooking(this.onlineBooking).subscribe({
+      complete: () => this.saveWhatsApp(),
+      error: () => this.saveWhatsApp(),
+    });
+  }
+
+  private saveWhatsApp(): void {
+    // Nothing to save while the platform has no WhatsApp (the server refuses switching it on then).
+    if (!this.whatsAppAvailable && !this.whatsAppReminders && !this.whatsAppSecondStep) return;
+    this.settingService.setWhatsApp(this.whatsAppReminders, this.whatsAppSecondStep).subscribe({
+      error: (err) => this.toast.error(err?.error?.message || 'The WhatsApp choices could not be saved.'),
+    });
   }
 
   /** Reads the clinic's saved settings from the server, replacing anything typed but not saved. */
@@ -465,6 +509,14 @@ export class ClinicSettingsPage implements OnInit {
         this.isLoading = false;
         this.settingService.getReminders().subscribe({
           next: (r) => (this.appointmentReminders = r.success && r.data ? r.data.enabled : true),
+          error: () => undefined,
+        });
+        this.settingService.getWhatsApp().subscribe({
+          next: (r) => {
+            this.whatsAppReminders = r.success && r.data ? r.data.reminders : false;
+            this.whatsAppSecondStep = r.success && r.data ? r.data.secondStep : false;
+            this.whatsAppAvailable = r.success && r.data ? r.data.available : false;
+          },
           error: () => undefined,
         });
         this.settingService.getOnlineBooking().subscribe({
@@ -538,8 +590,8 @@ export class ClinicSettingsPage implements OnInit {
           this.isSaving = false;
           // Sent after the main save, one at a time: they change the same clinic row, and a save that overlapped them could put the old value back.
           this.settingService.setReminders(this.appointmentReminders).subscribe({
-            complete: () => this.settingService.setOnlineBooking(this.onlineBooking).subscribe({ error: () => undefined }),
-            error: () => this.settingService.setOnlineBooking(this.onlineBooking).subscribe({ error: () => undefined }),
+            complete: () => this.saveRest(),
+            error: () => this.saveRest(),
           });
           if (res.success && res.data) {
             this.settings = { ...this.settings, ...res.data };

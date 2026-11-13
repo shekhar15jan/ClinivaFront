@@ -1,8 +1,15 @@
 <div class="space-y-6 text-center">
-  <p class="text-sm text-outline text-left mb-6">
-    We've sent a 6-digit code to <strong class="text-on-surface">{{ email }}</strong
-    >.
-  </p>
+  @if (awaitingSecondStep) {
+    <p id="second-step-hint" class="text-sm text-outline text-left mb-6">
+      Your email code was right. Now enter the 6-digit code we sent to your WhatsApp
+      <strong class="text-on-surface">{{ secondStepNumber }}</strong>.
+    </p>
+  } @else {
+    <p class="text-sm text-outline text-left mb-6">
+      We've sent a 6-digit code to <strong class="text-on-surface">{{ email }}</strong
+      >.
+    </p>
+  }
 
   @if (errorMessage) {
     <div class="bg-red-50 border-l-4 border-red-500 p-3 rounded-md text-left mb-4">

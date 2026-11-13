@@ -8,6 +8,7 @@ import {
   SubscriptionStateInfo,
   SendOtpRequest,
   VerifyOtpRequest,
+  VerifySecondStepRequest,
   User,
 } from '../models/auth.model';
 import { ApiResponse } from '../models/common.model';
@@ -149,6 +150,8 @@ export class AuthService {
         map((response) => {
           if (!response.success || !response.data) return response as unknown as ApiResponse<AuthResponse>;
           const raw = response.data as Record<string, unknown>;
+          // A WhatsApp second step is still to come: no session has been issued.
+          if (raw['requiresSecondStep']) return response as unknown as ApiResponse<AuthResponse>;
           const rawUser = raw['user'] as Record<string, unknown> | undefined;
           const rawTenant = raw['tenant'] as Record<string, unknown> | undefined;
           const authResponse: AuthResponse = {
@@ -168,11 +171,47 @@ export class AuthService {
           return { ...response, data: authResponse } as ApiResponse<AuthResponse>;
         }),
         tap((response) => {
+          if (response.success && response.data && !(response.data as unknown as Record<string, unknown>)['requiresSecondStep']) {
+            this.setSession(response.data);
+          }
+        }),
+      );
+  }
+
+  /** The WhatsApp code of the optional second step; the session starts here, as it does after the emailed code. */
+  verifySecondStep(request: VerifySecondStepRequest): Observable<ApiResponse<AuthResponse>> {
+    return this.http
+      .post<ApiResponse<Record<string, unknown>>>(`${this.apiUrl}/auth/verify-second-step`, request, { withCredentials: true })
+      .pipe(
+        map((response) => AuthService.sessionFrom(response)),
+        tap((response) => {
           if (response.success && response.data) {
             this.setSession(response.data);
           }
         }),
       );
+  }
+
+  private static sessionFrom(response: ApiResponse<Record<string, unknown>>): ApiResponse<AuthResponse> {
+    if (!response.success || !response.data) return response as unknown as ApiResponse<AuthResponse>;
+    const raw = response.data;
+    const rawUser = raw['user'] as Record<string, unknown> | undefined;
+    const rawTenant = raw['tenant'] as Record<string, unknown> | undefined;
+    const authResponse: AuthResponse = {
+      token: (raw['token'] as string) || (raw['accessToken'] as string) || '',
+      refreshToken: (raw['refreshToken'] as string) || '',
+      user: AuthService.userFrom(rawUser),
+      tenant: {
+        id: (rawTenant?.['id'] as string) || '',
+        name: (rawTenant?.['name'] as string) || '',
+        logoUrl: rawTenant?.['logoUrl'] as string | undefined,
+        timezone: rawTenant?.['timezone'] as string | undefined,
+        activeModules: (rawTenant?.['activeModules'] as string[]) || [],
+        currency: AuthService.useCurrency(rawTenant?.['currency']),
+        subscription: AuthService.subscriptionFrom(rawTenant?.['subscription']),
+      },
+    };
+    return { ...response, data: authResponse } as ApiResponse<AuthResponse>;
   }
 
   logout(): void {
