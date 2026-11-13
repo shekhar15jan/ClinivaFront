@@ -143,6 +143,9 @@
             <p class="text-sm font-semibold text-amber-900 flex items-center gap-1">
               <span class="material-symbols-outlined text-[18px]">warning</span> Allergies
             </p>
+            <p id="drug-advisory-note" class="text-xs text-slate-700 mt-1">
+              Advisory only: the allergy and interaction warnings use a short starter list that no clinician has reviewed yet. They help you, they do not replace your judgement.
+            </p>
             @if (allergies.length === 0) {
               <p class="text-xs text-slate-700 mt-1">None recorded for this patient.</p>
             }
@@ -358,6 +361,7 @@
             <p class="text-sm font-semibold" [class.text-red-800]="safetyBlocking" [class.text-amber-900]="!safetyBlocking">
               {{ safetyBlocking ? 'Serious drug warning: this prescription is not saved yet' : 'Drug warnings' }}
             </p>
+            <p class="text-xs text-slate-700 mt-0.5">Advisory only, from a starter list a clinician has not reviewed. The decision is yours.</p>
             <ul class="mt-1 space-y-1">
               @for (w of safetyWarnings; track $index) {
                 <li class="safety-warning text-sm text-slate-800">
