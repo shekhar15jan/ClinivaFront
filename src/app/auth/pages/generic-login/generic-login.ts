@@ -3,7 +3,6 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { User } from '../../../core/models/auth.model';
 import { TenantService } from '../../../core/services/tenant.service';
-import { TenantResolution } from '../../../core/models/tenant.model';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { homePathFor } from '../../../core/utils/route.util';
@@ -22,10 +21,9 @@ export class GenericLogin implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
 
   email = '';
+  clinicCode = '';
   isLoading = false;
   errorMessage = '';
-  resolutions: TenantResolution[] = [];
-  showSelection = false;
   /** Set when the person was signed out for being idle (the idle sign-out leaves a note; the address may also say so). */
   signedOutIdle = false;
   
@@ -71,11 +69,17 @@ export class GenericLogin implements OnInit, OnDestroy {
     this.router.navigate([homePathFor(user.role, hospitalCode)]);
   }
 
+  /** The clinic is found from its code (it is in every clinic address); there is no public email-to-clinic lookup (scan P-04). */
   resolveTenant(): void {
     try {
       sessionStorage.removeItem('cliniva.signedOutIdle');
     } catch {
       // Storage blocked: nothing to clear.
+    }
+    const code = this.clinicCode.trim();
+    if (!code) {
+      this.errorMessage = 'Please enter your clinic code.';
+      return;
     }
     if (!this.email || !this.email.includes('@')) {
       this.errorMessage = 'Please enter a valid email address.';
@@ -84,46 +88,28 @@ export class GenericLogin implements OnInit, OnDestroy {
 
     this.isLoading = true;
     this.errorMessage = '';
-    this.resolutions = [];
     this.cdr.markForCheck();
 
-    this.tenantService.resolveByEmail(this.email).subscribe({
+    this.tenantService.resolveByCode(code).subscribe({
       next: (response) => {
         this.isLoading = false;
         if (response.success && response.data) {
-          this.resolutions = response.data;
-
-          if (this.resolutions.length === 1) {
-            const resolution = this.resolutions[0];
-            this.authService.setTenantResolution(resolution);
-            this.authService.pendingEmail = this.email;
-            this.router.navigate([`/${resolution.tenant.code || resolution.tenant.tenantId}/login`]);
-            return;
-          } else if (this.resolutions.length > 1) {
-            this.showSelection = true;
-          } else {
-            this.errorMessage = 'No account found with this email address.';
-          }
-        } else {
-          this.errorMessage = 'No account found with this email address.';
+          const resolution = response.data;
+          this.authService.setTenantResolution(resolution);
+          this.authService.pendingEmail = this.email;
+          this.router.navigate([`/${resolution.tenant.code || code}/login`]);
+          return;
         }
+        this.errorMessage = 'We could not find that clinic. Check the clinic code.';
         this.cdr.markForCheck();
       },
       error: (err) => {
-        this.errorMessage = err.error?.message || 'Failed to resolve tenant. Please try again.';
+        this.errorMessage = err.status === 404 ? 'We could not find that clinic. Check the clinic code.'
+          : err.error?.message || 'Failed to find the clinic. Please try again.';
         this.isLoading = false;
         this.cdr.markForCheck();
       },
     });
   }
 
-  selectTenant(resolution: TenantResolution): void {
-    this.authService.setTenantResolution(resolution);
-    this.authService.pendingEmail = this.email;
-    this.router.navigate([`/${resolution.tenant.code || resolution.tenant.tenantId}/login`]);
-  }
-
-  goToHospitalCode(): void {
-    this.router.navigate(['/login']);
-  }
 }

@@ -185,7 +185,10 @@ export async function provisionTenant(request: APIRequestContext, planCode = 'CL
     },
   });
   expect(created.status(), 'tenant created').toBe(201);
-  const tenantUuid = (await created.json()).data.id;
+  const createdBody = (await created.json()).data;
+  const tenantUuid = createdBody.id;
+  // The sign-in page asks for the clinic code (there is no email-to-clinic lookup any more).
+  rememberClinicCode(adminEmail, createdBody.code ?? createdBody.tenantId ?? `live-${stamp}`);
 
   return {
     tenantUuid,
@@ -205,6 +208,17 @@ export async function provisionTenant(request: APIRequestContext, planCode = 'CL
   };
 }
 
+const clinicCodes = new Map<string, string>();
+let lastClinicCode = process.env.LIVE_CLINIC_CODE ?? 'cliniva';
+/** Remembers the clinic code a test clinic signs in with; staff and patients added later use the latest one. */
+export function rememberClinicCode(email: string, code: string): void {
+  clinicCodes.set(email.toLowerCase(), code);
+  lastClinicCode = code;
+}
+export function clinicCodeFor(email: string): string {
+  return clinicCodes.get(email.toLowerCase()) ?? lastClinicCode;
+}
+
 export interface SignedInAdmin extends ProvisionedTenant {
   hospitalCode: string;
   password: string;
@@ -219,14 +233,11 @@ export async function signInAsNewAdmin(page: Page, request: APIRequestContext, p
   const tenant = await provisionTenant(request, planCode);
   const temporary = temporaryPasswordFrom(await nextMail(request, tenant.adminEmail, 'temporary password'));
   const password = `Live#${Date.now().toString().slice(-6)}Pw`;
-  // The email can arrive before CloudSuite's event has created the account in Cliniva.
+  // The email can arrive before CloudSuite's event has created the account in Cliniva: wait until the clinic code resolves.
   await expect
-    .poll(async () => {
-      const res = await request.get(`${CLINIVA}/tenant/resolve-by-email`, { params: { email: tenant.adminEmail } });
-      return res.ok() ? ((await res.json()).data ?? []).length : 0;
-    // Slow polls: this lookup is limited to 10 a minute per address (anti-enumeration), shared with every sign-in page of the run.
-    }, { timeout: 40000, intervals: [1500, 3000, 5000], message: 'Cliniva knows the new administrator' })
-    .toBeGreaterThan(0);
+    .poll(async () => (await request.get(`${CLINIVA}/tenant/resolve`, { params: { code: clinicCodeFor(tenant.adminEmail) } })).ok(),
+      { timeout: 40000, intervals: [1500, 3000, 5000], message: 'Cliniva knows the new clinic' })
+    .toBe(true);
   const changed = await request.post(`${CLINIVA}/auth/change-password`, {
     data: { email: tenant.adminEmail, currentPassword: temporary, newPassword: password },
   });
@@ -237,11 +248,12 @@ export async function signInAsNewAdmin(page: Page, request: APIRequestContext, p
 }
 
 /** Signs `email` in through the real sign-in screens: the emailed one-time code is read from the mailbox. Returns the clinic code. */
-export async function signInWithOtp(page: Page, request: APIRequestContext, email: string): Promise<string> {
-  // The email lookup is limited per address (10 a minute) and a whole run shares one address: when the page
-  // answers "Too many attempts", wait out the minute and ask again instead of failing.
+export async function signInWithOtp(page: Page, request: APIRequestContext, email: string, clinicCode?: string): Promise<string> {
+  const code = clinicCode ?? clinicCodeFor(email);
+  // The clinic lookup is limited per address: when the page answers "Too many attempts", wait out the minute and ask again.
   for (let attempt = 1; ; attempt++) {
     await page.goto('login');
+    await page.fill('#generic-code', code);
     await page.fill('input[type="email"]', email);
     await page.locator('button[type="submit"]').first().click();
     try {

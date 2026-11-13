@@ -5,7 +5,7 @@ import { TenantService } from '../../../core/services/tenant.service';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ChangeDetectorRef } from '@angular/core';
 import { TenantResolution } from '../../../core/models/tenant.model';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { User } from '../../../core/models/auth.model';
 
@@ -38,14 +38,14 @@ const mockResolution: TenantResolution = {
 function createGenericLogin() {
   const authStateSubject = new Subject<{ isAuthenticated: boolean; user: User | null }>();
   
-  const resolveByEmail = vi.fn();
+  const resolveByCode = vi.fn();
   const setTenantResolution = vi.fn();
   const authSpy = { 
     setTenantResolution, 
     pendingEmail: null,
     authState$: authStateSubject.asObservable()
   };
-  const tenantSpy = { resolveByEmail };
+  const tenantSpy = { resolveByCode };
   const routerSpy = { navigate: vi.fn() };
   const routeSpy = { snapshot: { queryParams: {} } };
   const cdrSpy = { markForCheck: vi.fn(), detectChanges: vi.fn() };
@@ -79,108 +79,68 @@ describe('GenericLogin', () => {
     expect(component.email).toBe('');
     expect(component.isLoading).toBe(false);
     expect(component.errorMessage).toBe('');
-    expect(component.resolutions).toEqual([]);
-    expect(component.showSelection).toBe(false);
+    expect(component.clinicCode).toBe('');
   });
 
   describe('resolveTenant', () => {
-    it('should set error for empty email', () => {
-      const { component } = createGenericLogin();
-      component.email = '';
+    it('asks for the clinic code first', () => {
+      const { component, tenantSpy } = createGenericLogin();
+      component.clinicCode = '  ';
+      component.email = 'admin@test.com';
       component.resolveTenant();
-      expect(component.errorMessage).toBe('Please enter a valid email address.');
+      expect(component.errorMessage).toBe('Please enter your clinic code.');
+      expect(tenantSpy.resolveByCode).not.toHaveBeenCalled();
     });
 
-    it('should set error for email without @', () => {
+    it('rejects an email without @', () => {
       const { component } = createGenericLogin();
+      component.clinicCode = 'test-hospital';
       component.email = 'notanemail';
       component.resolveTenant();
       expect(component.errorMessage).toBe('Please enter a valid email address.');
     });
 
-    it('should set loading state and call resolveByEmail', () => {
+    it('looks the clinic up by code (never by email) and shows loading', () => {
       const { component, tenantSpy } = createGenericLogin();
-      const subject = new Subject<{ success: boolean; data: TenantResolution[] }>();
-      tenantSpy.resolveByEmail.mockReturnValue(subject);
+      const subject = new Subject<{ success: boolean; data: TenantResolution }>();
+      tenantSpy.resolveByCode.mockReturnValue(subject);
+      component.clinicCode = ' test-hospital ';
       component.email = 'admin@test.com';
       component.resolveTenant();
       expect(component.isLoading).toBe(true);
-      expect(tenantSpy.resolveByEmail).toHaveBeenCalledWith('admin@test.com');
-      subject.next({ success: true, data: [] });
+      expect(tenantSpy.resolveByCode).toHaveBeenCalledWith('test-hospital');
+      subject.next({ success: true, data: mockResolution });
       expect(component.isLoading).toBe(false);
     });
 
-    it('should navigate to tenant login when single resolution returned', () => {
+    it('goes to the clinic sign-in page with the email remembered', () => {
       const { component, authSpy, routerSpy, tenantSpy } = createGenericLogin();
-      tenantSpy.resolveByEmail.mockReturnValue(of({ success: true, data: [mockResolution] }));
+      tenantSpy.resolveByCode.mockReturnValue(of({ success: true, data: { ...mockResolution, tenant: { ...mockResolution.tenant, code: 'test-hospital' } } }));
+      component.clinicCode = 'test-hospital';
       component.email = 'admin@test.com';
       component.resolveTenant();
-      expect(authSpy.setTenantResolution).toHaveBeenCalledWith(mockResolution);
-      expect(authSpy.pendingEmail).toBe('admin@test.com');
-      expect(routerSpy.navigate).toHaveBeenCalledWith(['/test-hospital/login']);
-      expect(component.isLoading).toBe(false);
-    });
-
-    it('should show selection when multiple resolutions returned', () => {
-      const { component, tenantSpy } = createGenericLogin();
-      const resolution2: TenantResolution = {
-        ...mockResolution,
-        tenant: { ...mockResolution.tenant, tenantId: 'hospital-2', name: 'Hospital 2' },
-      };
-      tenantSpy.resolveByEmail.mockReturnValue(of({ success: true, data: [mockResolution, resolution2] }));
-      component.email = 'admin@test.com';
-      component.resolveTenant();
-      expect(component.showSelection).toBe(true);
-      expect(component.resolutions.length).toBe(2);
-      expect(component.isLoading).toBe(false);
-    });
-
-    it('should set error when no resolutions returned', () => {
-      const { component, tenantSpy } = createGenericLogin();
-      tenantSpy.resolveByEmail.mockReturnValue(of({ success: true, data: [] }));
-      component.email = 'admin@test.com';
-      component.resolveTenant();
-      expect(component.errorMessage).toBe('No account found with this email address.');
-      expect(component.isLoading).toBe(false);
-    });
-
-    it('should handle API errors', () => {
-      const { component, tenantSpy } = createGenericLogin();
-      const errorResponse = { error: { message: 'Server error' } };
-      tenantSpy.resolveByEmail.mockReturnValue(new Subject<never>());
-      component.email = 'admin@test.com';
-      component.resolveTenant();
-      const subject = tenantSpy.resolveByEmail.mock.results[0].value;
-      subject.error(errorResponse);
-      expect(component.errorMessage).toBe('Server error');
-      expect(component.isLoading).toBe(false);
-    });
-
-    it('should handle API errors with fallback message', () => {
-      const { component, tenantSpy } = createGenericLogin();
-      tenantSpy.resolveByEmail.mockReturnValue(of({}));
-      component.email = 'admin@test.com';
-      component.resolveTenant();
-      expect(component.isLoading).toBe(false);
-    });
-  });
-
-  describe('selectTenant', () => {
-    it('should set resolution and navigate', () => {
-      const { component, authSpy, routerSpy } = createGenericLogin();
-      component.email = 'admin@test.com';
-      component.selectTenant(mockResolution);
-      expect(authSpy.setTenantResolution).toHaveBeenCalledWith(mockResolution);
+      expect(authSpy.setTenantResolution).toHaveBeenCalled();
       expect(authSpy.pendingEmail).toBe('admin@test.com');
       expect(routerSpy.navigate).toHaveBeenCalledWith(['/test-hospital/login']);
     });
-  });
 
-  describe('goToHospitalCode', () => {
-    it('should navigate to /login', () => {
-      const { component, routerSpy } = createGenericLogin();
-      component.goToHospitalCode();
-      expect(routerSpy.navigate).toHaveBeenCalledWith(['/login']);
+    it('says the clinic was not found on 404', () => {
+      const { component, tenantSpy } = createGenericLogin();
+      tenantSpy.resolveByCode.mockReturnValue(throwError(() => ({ status: 404, error: {} })));
+      component.clinicCode = 'nope';
+      component.email = 'admin@test.com';
+      component.resolveTenant();
+      expect(component.errorMessage).toBe('We could not find that clinic. Check the clinic code.');
+      expect(component.isLoading).toBe(false);
+    });
+
+    it('shows the server message on other errors', () => {
+      const { component, tenantSpy } = createGenericLogin();
+      tenantSpy.resolveByCode.mockReturnValue(throwError(() => ({ status: 429, error: { message: 'Too many attempts' } })));
+      component.clinicCode = 'x';
+      component.email = 'admin@test.com';
+      component.resolveTenant();
+      expect(component.errorMessage).toBe('Too many attempts');
     });
   });
 });

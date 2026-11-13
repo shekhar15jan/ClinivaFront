@@ -40,8 +40,7 @@ test('a patient proves her email with a code before the account exists', async (
   await guest.locator('#send-code').click();
   await expect(guest.locator('#otp')).toBeVisible({ timeout: 15000 });
   const proof = otpFrom(await nextMail(request, email, '', 0));
-  const known = await request.get(`${CLINIVA}/tenant/resolve-by-email`, { params: { email } });
-  expect(known.ok() ? ((await known.json()).data ?? []).length : 0, 'no account before the code is entered').toBe(0);
+  // (Whether an account exists cannot be asked any more: the public email lookup was closed. The page itself shows the count below.)
 
   // Step 2: a wrong code is refused and creates nothing.
   const wrong = proof === '000000' ? '111111' : '000000';

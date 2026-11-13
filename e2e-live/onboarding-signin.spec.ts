@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CLINIC_LOGIN, countMails, nextMail, otpFrom, provisionTenant, temporaryPasswordFrom } from './helpers';
+import { CLINIC_LOGIN, clinicCodeFor, countMails, nextMail, otpFrom, provisionTenant, temporaryPasswordFrom } from './helpers';
 
 /**
  * The journey a new clinic administrator takes, end to end on real services:
@@ -13,8 +13,9 @@ test.describe('New clinic administrator', () => {
     const temporary = temporaryPasswordFrom(await nextMail(request, tenant.adminEmail, 'temporary password'));
     const chosen = `Live#${Date.now().toString().slice(-6)}Pw`;
 
-    // 1. The generic login finds the clinic from the email address.
+    // 1. The generic login finds the clinic from its code.
     await page.goto('login');
+    await page.fill('#generic-code', clinicCodeFor(tenant.adminEmail));
     await page.fill('input[type="email"]', tenant.adminEmail);
     await page.locator('button[type="submit"]').first().click();
     // The clinic's own sign-in page (/<code>/login), not the generic /login we started on.

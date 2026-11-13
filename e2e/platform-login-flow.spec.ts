@@ -12,7 +12,7 @@ test.describe('Platform Generic Login Flow (E2E)', () => {
 
   test('should display generic login page with welcome heading', async ({ page }) => {
     await expect(page.getByText(/Welcome Back/i)).toBeVisible();
-    await expect(page.getByText(/professional email/i)).toBeVisible();
+    await expect(page.getByText(/clinic code and professional email/i)).toBeVisible();
     await expect(page.locator('#generic-email, input[type="email"]').first()).toBeVisible();
   });
 
@@ -20,8 +20,8 @@ test.describe('Platform Generic Login Flow (E2E)', () => {
     await expect(page.getByRole('button', { name: /Continue/i })).toBeVisible();
   });
 
-  test('should have link to enter hospital code', async ({ page }) => {
-    await expect(page.getByText(/Enter Hospital Code instead/i)).toBeVisible();
+  test('should ask for the clinic code (there is no email-to-clinic lookup)', async ({ page }) => {
+    await expect(page.locator('#generic-code')).toBeVisible();
   });
 
   test('should disable Continue button when email is empty', async ({ page }) => {
@@ -35,25 +35,17 @@ test.describe('Platform Generic Login Flow (E2E)', () => {
     await expect(page.getByRole('button', { name: /Continue/i })).toBeDisabled();
   });
 
-  test('should proceed to tenant selection with valid email', async ({ page }) => {
-    const emailInput = page.locator('#generic-email, input[type="email"]').first();
-    await emailInput.fill('admin@clinivahms.com');
+  test('should proceed to the clinic sign-in with a clinic code and valid email', async ({ page }) => {
+    await page.locator('#generic-code').fill(HOSPITAL_CODE);
+    await page.locator('#generic-email, input[type="email"]').first().fill('admin@clinivahms.com');
     await page.getByRole('button', { name: /Continue/i }).click();
     await page.waitForTimeout(2000);
-    const url = page.url();
-    const isOnOtpOrLogin = url.includes('/otp') || url.includes('/login');
-    expect(isOnOtpOrLogin).toBeTruthy();
+    expect(page.url().toLowerCase()).toContain(`/${HOSPITAL_CODE.toLowerCase()}/login`);
   });
 
   test('should show secure portal footer on generic login', async ({ page }) => {
     await expect(page.getByText(/Secure Portal/i)).toBeVisible();
     await expect(page.getByText(/Contact Administrator/i)).toBeVisible();
-  });
-
-  test('should navigate to hospital code login from generic login', async ({ page }) => {
-    await page.getByText(/Enter Hospital Code/i).click();
-    await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/\/login/);
   });
 
   test('should redirect to generic login when accessing /login directly', async ({ page }) => {

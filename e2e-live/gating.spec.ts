@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BASE_PATH, CLINIC_LOGIN, addStaffUser, signInAsNewAdmin, signInWithOtp } from './helpers';
+import { BASE_PATH, CLINIC_LOGIN, addStaffUser, clinicCodeFor, signInAsNewAdmin, signInWithOtp } from './helpers';
 
 const CLINIVA = process.env.CLINIVA_API || 'http://localhost:8080/api/v1';
 
@@ -64,6 +64,7 @@ test.describe('What each clinic and role is offered, real backend', { tag: '@des
     const context = await browser.newContext();
     const visitor = await context.newPage();
     await visitor.goto('login');
+    await visitor.fill('#generic-code', clinicCodeFor(admin.adminEmail));
     await visitor.fill('input[type="email"]', admin.adminEmail);
     await visitor.locator('button[type="submit"]').first().click();
     await visitor.waitForURL((url) => CLINIC_LOGIN.test(url.pathname), { timeout: 15000 });
