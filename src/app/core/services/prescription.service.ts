@@ -1,8 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { ApiResponse, PagedResponse } from '../models/common.model';
-import { Prescription, CreatePrescriptionRequest, UpdatePrescriptionRequest } from '../models/prescription.model';
+import { Observable, map } from 'rxjs';
+import { ApiResponse, PagedResponse, RawPagedResponse } from '../models/common.model';
+import {
+  Prescription, CreatePrescriptionRequest, UpdatePrescriptionRequest,
+  PrescriptionTemplate, CreatePrescriptionTemplateRequest
+} from '../models/prescription.model';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -14,11 +17,21 @@ export class PrescriptionService {
   getPrescriptions(
     page?: number,
     size?: number,
+    query?: string,
   ): Observable<ApiResponse<PagedResponse<Prescription>>> {
     let params = new HttpParams();
     if (page !== undefined) params = params.set('page', page);
     if (size !== undefined) params = params.set('size', size);
-    return this.http.get<ApiResponse<PagedResponse<Prescription>>>(this.baseUrl, { params });
+    // Patient name or id, or the doctor's name; matched on the server.
+    if (query?.trim()) params = params.set('q', query.trim());
+    return this.http
+      .get<ApiResponse<RawPagedResponse<Prescription>>>(this.baseUrl, { params })
+      .pipe(
+        map((response) => ({
+          ...response,
+          data: PagedResponse.from(response.data),
+        })),
+      );
   }
 
   getPrescriptionById(id: string): Observable<ApiResponse<Prescription>> {
@@ -29,16 +42,14 @@ export class PrescriptionService {
     return this.http.get<ApiResponse<Prescription[]>>(`${this.baseUrl}/patient/${patientId}`);
   }
 
-  getDoctorPrescriptions(doctorId: string): Observable<ApiResponse<Prescription[]>> {
-    return this.http.get<ApiResponse<Prescription[]>>(`${this.baseUrl}/doctor/logged-in`, {
-      params: { doctorId },
-    });
+  /** The signed-in doctor's prescriptions. The server works out who that is; no id is sent. */
+  getDoctorPrescriptions(): Observable<ApiResponse<Prescription[]>> {
+    return this.http.get<ApiResponse<Prescription[]>>(`${this.baseUrl}/doctor/logged-in`);
   }
 
-  getPatientPrescriptions(patientId: string): Observable<ApiResponse<Prescription[]>> {
-    return this.http.get<ApiResponse<Prescription[]>>(`${this.baseUrl}/patient/logged-in`, {
-      params: { patientId },
-    });
+  /** The signed-in patient's prescriptions. The server works out who that is; no id is sent. */
+  getPatientPrescriptions(): Observable<ApiResponse<Prescription[]>> {
+    return this.http.get<ApiResponse<Prescription[]>>(`${this.baseUrl}/patient/logged-in`);
   }
 
   getByAppointment(appointmentId: string): Observable<ApiResponse<Prescription>> {
@@ -59,5 +70,25 @@ export class PrescriptionService {
 
   downloadPdf(id: string): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/${id}/pdf`, { responseType: 'blob' });
+  }
+
+  getTemplates(): Observable<ApiResponse<PrescriptionTemplate[]>> {
+    return this.http.get<ApiResponse<PrescriptionTemplate[]>>(`${this.baseUrl}/templates`);
+  }
+
+  getTemplateById(id: string): Observable<ApiResponse<PrescriptionTemplate>> {
+    return this.http.get<ApiResponse<PrescriptionTemplate>>(`${this.baseUrl}/templates/${id}`);
+  }
+
+  createTemplate(request: CreatePrescriptionTemplateRequest): Observable<ApiResponse<PrescriptionTemplate>> {
+    return this.http.post<ApiResponse<PrescriptionTemplate>>(`${this.baseUrl}/templates`, request);
+  }
+
+  updateTemplate(id: string, request: CreatePrescriptionTemplateRequest): Observable<ApiResponse<PrescriptionTemplate>> {
+    return this.http.put<ApiResponse<PrescriptionTemplate>>(`${this.baseUrl}/templates/${id}`, request);
+  }
+
+  deleteTemplate(id: string): Observable<ApiResponse<void>> {
+    return this.http.delete<ApiResponse<void>>(`${this.baseUrl}/templates/${id}`);
   }
 }

@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { DoctorService } from './doctor.service';
-import { Doctor, DoctorWithSlots } from '../models/doctor.model';
-import { ApiResponse } from '../models/common.model';
+import { Doctor, DoctorWithSlotsResponse, AvailabilityDto, UpdateAvailabilityRequest } from '../models/doctor.model';
+import { ApiResponse, PagedResponse } from '../models/common.model';
 import { environment } from '../../../environments/environment';
 
 describe('DoctorService', () => {
@@ -29,19 +29,19 @@ describe('DoctorService', () => {
 
   describe('getDoctors', () => {
     it('should GET all doctors', () => {
-      const mockResponse: ApiResponse<Doctor[]> = {
+      const mockResponse: ApiResponse<PagedResponse<Doctor>> = {
         success: true,
-        data: [{ id: 'd1', fullName: 'Dr. A', specialization: 'Cardiology', qualification: 'MD', consultationFeeInPaisa: 50000, isActive: true }],
+        data: { content: [{ id: 'd1', fullName: 'Dr. A', specialization: 'Cardiology', qualification: 'MD', consultationFeeInPaisa: 50000, isActive: true }], pageNumber: 0, pageSize: 20, totalElements: 1, totalPages: 1, last: true },
         message: '',
         timestamp: '',
         requestId: '',
       };
 
       service.getDoctors().subscribe((res) => {
-        expect(res.data.length).toBe(1);
+        expect(res.data.content.length).toBe(1);
       });
 
-      const req = httpMock.expectOne(apiUrl);
+      const req = httpMock.expectOne((r) => r.url === apiUrl && r.params.get('page') === '0' && r.params.get('size') === '20');
       expect(req.request.method).toBe('GET');
       req.flush(mockResponse);
     });
@@ -49,7 +49,7 @@ describe('DoctorService', () => {
 
   describe('getDoctorsWithSlots', () => {
     it('should GET with-slots with date param', () => {
-      const mockResponse: ApiResponse<DoctorWithSlots[]> = { success: true, data: [], message: '', timestamp: '', requestId: '' };
+      const mockResponse: ApiResponse<DoctorWithSlotsResponse[]> = { success: true, data: [], message: '', timestamp: '', requestId: '' };
 
       service.getDoctorsWithSlots('2024-06-15').subscribe((res) => {
         expect(res.success).toBe(true);
@@ -115,6 +115,44 @@ describe('DoctorService', () => {
 
       const req = httpMock.expectOne(`${apiUrl}/d1`);
       req.flush({ success: false, message: 'Cannot delete' }, { status: 409, statusText: 'Conflict' });
+    });
+  });
+
+  describe('getAvailability', () => {
+    it('should GET availability for doctor', () => {
+      const mockResponse: ApiResponse<AvailabilityDto[]> = {
+        success: true,
+        data: [{ dayOfWeek: 'MONDAY', startTime: '09:00:00', endTime: '17:00:00' }],
+        message: '',
+        timestamp: '',
+        requestId: '',
+      };
+
+      service.getAvailability('d1').subscribe((res) => {
+        expect(res.data[0].dayOfWeek).toBe('MONDAY');
+      });
+
+      const req = httpMock.expectOne(`${apiUrl}/d1/availability`);
+      expect(req.request.method).toBe('GET');
+      req.flush(mockResponse);
+    });
+  });
+
+  describe('setAvailability', () => {
+    it('should PUT availability for doctor', () => {
+      // The backend reads { availability: [...] }. This used to send { slots: [...] }, which it ignored,
+      // so no doctor's hours were ever saved.
+      const availability: UpdateAvailabilityRequest = {
+        availability: [{ dayOfWeek: 'MONDAY', startTime: '09:00', endTime: '17:00' }],
+      };
+
+      service.setAvailability('d1', availability).subscribe();
+
+      const req = httpMock.expectOne(`${apiUrl}/d1/availability`);
+      expect(req.request.method).toBe('PUT');
+      expect(Object.keys(req.request.body)).toEqual(['availability']);
+      expect(req.request.body).toEqual(availability);
+      req.flush({ success: true, data: [] } as unknown as ApiResponse<unknown>);
     });
   });
 });

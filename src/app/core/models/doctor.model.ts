@@ -10,10 +10,27 @@ export interface Doctor {
   email?: string;
   profilePhotoUrl?: string;
   isActive: boolean;
+  /** The department the doctor works in; none means clinic-wide. */
+  departmentId?: string | null;
+  departmentName?: string | null;
 }
 
-export interface DoctorWithSlots extends Doctor {
-  availableSlots: string[];
+/** The doctors list: search by name or specialization, and filters (any left out). */
+export interface DoctorFilter {
+  q?: string;
+  specialization?: string;
+  departmentId?: string;
+}
+
+export interface AvailabilityDto {
+  dayOfWeek: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface DoctorWithSlotsResponse {
+  doctor: Doctor;
+  availability: AvailabilityDto[];
 }
 
 export interface DoctorAvailability {
@@ -25,11 +42,7 @@ export interface DoctorAvailability {
   isActive: boolean;
 }
 
+/** What PUT /hms/doctors/{id}/availability takes: the doctor's whole weekly schedule, replaced as one. */
 export interface UpdateAvailabilityRequest {
-  slots: {
-    dayOfWeek: string;
-    startTime: string;
-    endTime: string;
-    isActive: boolean;
-  }[];
+  availability: AvailabilityDto[];
 }

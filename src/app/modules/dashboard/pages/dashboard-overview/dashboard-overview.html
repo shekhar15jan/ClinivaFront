@@ -1,311 +1,186 @@
-<div class="grid grid-cols-1 xl:grid-cols-4 gap-6">
+<div class="space-y-4 sm:space-y-6">
 
-  <!-- Main Content Area -->
-  <div class="xl:col-span-3 space-y-6">
-
-    <!-- Top Stat Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 hover:border-medical-blue transition-colors duration-300">
-        <div class="flex justify-between items-start">
-          <div>
-            <p class="text-xs font-medium text-outline uppercase tracking-wider">Today's Appointments</p>
-            <p class="text-3xl font-bold text-on-surface mt-2">42</p>
-          </div>
-          <div class="p-2 bg-medical-blue/10 rounded-lg">
-            <span class="material-symbols-outlined text-medical-blue">event_note</span>
-          </div>
-        </div>
-        <div class="mt-2 flex items-center gap-2">
-          <span class="text-xs font-medium text-status-green bg-status-green/10 px-2 py-0.5 rounded-full">+5%</span>
-          <span class="text-xs text-outline">vs yesterday</span>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 hover:border-medical-blue transition-colors duration-300">
-        <div class="flex justify-between items-start">
-          <div>
-            <p class="text-xs font-medium text-outline uppercase tracking-wider">Total Patients</p>
-            <p class="text-3xl font-bold text-on-surface mt-2">1,284</p>
-          </div>
-          <div class="p-2 bg-surface-container-high rounded-lg">
-            <span class="material-symbols-outlined text-on-surface-variant">groups</span>
-          </div>
-        </div>
-        <div class="mt-2 flex items-center gap-2">
-          <span class="text-xs font-medium text-status-green bg-status-green/10 px-2 py-0.5 rounded-full">+12 new</span>
-          <span class="text-xs text-outline">this week</span>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 hover:border-medical-blue transition-colors duration-300">
-        <div class="flex justify-between items-start">
-          <div>
-            <p class="text-xs font-medium text-outline uppercase tracking-wider">Pending Bills (INR)</p>
-            <p class="text-3xl font-bold text-on-surface mt-2">₹45k</p>
-          </div>
-          <div class="p-2 bg-status-red/10 rounded-lg">
-            <span class="material-symbols-outlined text-status-red">receipt_long</span>
-          </div>
-        </div>
-        <div class="mt-2 flex items-center gap-2">
-          <span class="text-xs font-medium text-status-red bg-status-red/10 px-2 py-0.5 rounded-full">-2%</span>
-          <span class="text-xs text-outline">vs last week</span>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 hover:border-medical-blue transition-colors duration-300 border-l-4 border-l-medical-blue">
-        <div class="flex justify-between items-start">
-          <div>
-            <p class="text-xs font-medium text-outline uppercase tracking-wider">Doctors Available</p>
-            <p class="text-3xl font-bold text-on-surface mt-2">4</p>
-          </div>
-          <div class="p-2 bg-status-green/10 rounded-lg">
-            <span class="material-symbols-outlined text-status-green">medical_information</span>
-          </div>
-        </div>
-        <div class="mt-2 flex items-center gap-2">
-          <span class="flex items-center gap-1 text-xs font-medium text-status-green">
-            <span class="w-1.5 h-1.5 bg-status-green rounded-full animate-pulse"></span>
-            Active
-          </span>
-          <span class="text-xs text-outline">Out of 5</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Patient Activity Chart -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-        <div>
-          <h3 class="text-lg font-semibold text-on-surface">Patient Activity</h3>
-          <p class="text-sm text-outline">Weekly patient visit trends</p>
-        </div>
-        <div class="flex gap-2">
-          <button class="px-3 py-1.5 text-xs font-medium rounded-full bg-medical-blue text-white">Daily</button>
-          <button class="px-3 py-1.5 text-xs font-medium rounded-full text-outline hover:bg-surface-container-high transition-colors">Weekly</button>
-        </div>
-      </div>
-      <div class="p-6">
-        <!-- Simple bar chart representation -->
-        <div class="flex items-end justify-between gap-3 h-40">
-          <div class="flex-1 flex flex-col items-center gap-2">
-            <div class="w-full bg-medical-blue/20 rounded-t-md" style="height: 60%"></div>
-            <span class="text-xs text-outline">Mon</span>
-          </div>
-          <div class="flex-1 flex flex-col items-center gap-2">
-            <div class="w-full bg-medical-blue/30 rounded-t-md" style="height: 75%"></div>
-            <span class="text-xs text-outline">Tue</span>
-          </div>
-          <div class="flex-1 flex flex-col items-center gap-2">
-            <div class="w-full bg-medical-blue/40 rounded-t-md" style="height: 45%"></div>
-            <span class="text-xs text-outline">Wed</span>
-          </div>
-          <div class="flex-1 flex flex-col items-center gap-2">
-            <div class="w-full bg-medical-blue rounded-t-md" style="height: 90%"></div>
-            <span class="text-xs text-outline">Thu</span>
-          </div>
-          <div class="flex-1 flex flex-col items-center gap-2">
-            <div class="w-full bg-medical-blue/50 rounded-t-md" style="height: 55%"></div>
-            <span class="text-xs text-outline">Fri</span>
-          </div>
-          <div class="flex-1 flex flex-col items-center gap-2">
-            <div class="w-full bg-medical-blue/25 rounded-t-md" style="height: 35%"></div>
-            <span class="text-xs text-outline">Sat</span>
-          </div>
-          <div class="flex-1 flex flex-col items-center gap-2">
-            <div class="w-full bg-medical-blue/15 rounded-t-md" style="height: 20%"></div>
-            <span class="text-xs text-outline">Sun</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Today's Queue -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-semibold text-on-surface">Today's Patient Queue</h3>
-          <p class="text-sm text-outline">Real-time clinic queue status</p>
-        </div>
-        <div class="flex gap-3">
-          <span class="text-xs font-medium bg-surface-container-high px-2 py-1 rounded-lg text-on-surface-variant">Total: 42</span>
-          <span class="text-xs font-medium bg-medical-blue/10 text-medical-blue px-2 py-1 rounded-lg">In Progress: 4</span>
-        </div>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-surface-container-low">
-            <tr>
-              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-outline uppercase tracking-wider">Token No</th>
-              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-outline uppercase tracking-wider">Time</th>
-              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-outline uppercase tracking-wider">Patient Name</th>
-              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-outline uppercase tracking-wider">Doctor</th>
-              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-outline uppercase tracking-wider">Status</th>
-              <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-outline uppercase tracking-wider">Action</th>
-            </tr>
-          </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            <tr class="hover:bg-surface-container-lowest transition-colors">
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-on-surface">#001</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-outline">10:00 AM</td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <p class="text-sm font-medium text-on-surface">Rahul Sharma</p>
-                <p class="text-xs text-outline">M, 45y</p>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-on-surface">Dr. Smith</td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-status-red">Pending</span>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <button class="text-medical-blue hover:bg-medical-blue/5 px-3 py-1.5 rounded-lg transition-all font-medium">Mark Arrived</button>
-              </td>
-            </tr>
-            <tr class="hover:bg-surface-container-lowest transition-colors">
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-on-surface">#002</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-outline">10:15 AM</td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <p class="text-sm font-medium text-on-surface">Priya Patel</p>
-                <p class="text-xs text-outline">F, 28y</p>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-on-surface">Dr. Smith</td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-medical-blue">In Consult</span>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <button class="text-gray-400 cursor-not-allowed px-3 py-1.5" disabled>Start Consult</button>
-              </td>
-            </tr>
-            <tr class="hover:bg-surface-container-lowest transition-colors">
-              <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-on-surface">#003</td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-outline">10:30 AM</td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <p class="text-sm font-medium text-on-surface">Amit Kumar</p>
-                <p class="text-xs text-outline">M, 52y</p>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-on-surface">Dr. Jones</td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-status-green">Completed</span>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <button class="text-medical-blue hover:bg-medical-blue/5 px-3 py-1.5 rounded-lg transition-all font-medium">View Bill</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="px-6 py-3 bg-surface-container-lowest text-center border-t border-gray-200">
-        <button class="text-medical-blue text-sm font-medium hover:underline">View Full Daily Queue</button>
-      </div>
-    </div>
+  <!-- Greeting -->
+  <div>
+    <p class="text-sm text-outline">{{ greeting }}</p>
+    <h1 class="text-headline-md text-on-surface" id="dashboard-name">{{ name }}</h1>
+    @if (seesAppointments) {
+      <p class="text-body-sm text-outline mt-1" id="dashboard-summary">
+        {{ todays.length === 0 ? 'No appointments today' : todays.length === 1 ? '1 appointment today' : todays.length + ' appointments today' }}
+        @if (canManage && waiting > 0) { · <span class="font-medium text-status-orange">{{ waiting }} waiting for approval</span> }
+      </p>
+    }
   </div>
 
-  <!-- Right Sidebar -->
-  <div class="xl:col-span-1 space-y-6">
+  @if (error) {
+    <div class="p-3 rounded-lg bg-red-50 text-sm text-red-700" id="dashboard-error">
+      {{ error }}
+      <button type="button" class="underline ml-2" (click)="load()">Retry</button>
+    </div>
+  }
 
-    <!-- Quick Actions -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-      <h3 class="text-xs font-medium text-outline uppercase tracking-widest mb-4">Quick Actions</h3>
-      <div class="space-y-3">
-        <button class="w-full flex items-center justify-between px-4 py-3 bg-medical-blue text-white rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group">
-          <div class="flex items-center gap-3">
-            <div class="bg-white/20 p-2 rounded-lg">
-              <span class="material-symbols-outlined text-[20px]">person_add</span>
-            </div>
-            <div class="text-left">
-              <span class="text-sm font-medium">Register Patient</span>
-              <p class="text-xs opacity-80">New record creation</p>
-            </div>
-          </div>
-          <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">chevron_right</span>
-        </button>
+  @if (sampleOffer) {
+    <div class="rounded-xl border-2 border-teal-300 bg-teal-50 p-4" id="dash-sample">
+      <p class="font-semibold text-teal-900">Practice clinic</p>
+      <p class="text-sm text-teal-900 mt-1">This is a demo. Fill the clinic with made-up doctors, patients and appointments, with four exercises to try. Nothing here is real.</p>
+      @if (sampleError) { <p class="mt-2 text-sm text-red-700" id="dash-sample-error">{{ sampleError }}</p> }
+      <button type="button" id="dash-sample-load" (click)="loadSample()" [disabled]="sampleBusy"
+              class="mt-3 px-4 py-2.5 rounded-lg bg-teal-700 text-white font-semibold disabled:opacity-50">{{ sampleBusy ? 'Loading…' : 'Load the practice clinic' }}</button>
+    </div>
+  }
+  @if (sampleDone) {
+    <div class="rounded-xl border-2 border-teal-300 bg-white p-4" id="dash-exercises">
+      <p class="font-semibold text-teal-900">Practice clinic loaded: {{ sampleDone.doctors }} doctors, {{ sampleDone.patients }} patients, {{ sampleDone.appointments }} appointments</p>
+      <p class="text-sm text-slate-700 mt-1">Try these:</p>
+      <ol class="list-decimal ml-5 mt-1 text-sm text-slate-800 space-y-1">
+        @for (e of sampleDone.exercises; track $index) { <li>{{ e }}</li> }
+      </ol>
+    </div>
+  }
 
-        <button class="w-full flex items-center justify-between px-4 py-3 bg-white border-2 border-medical-blue/20 text-medical-blue rounded-xl hover:bg-medical-blue/5 transition-all group">
-          <div class="flex items-center gap-3">
-            <div class="bg-medical-blue/10 p-2 rounded-lg">
-              <span class="material-symbols-outlined text-[20px]">add_task</span>
-            </div>
-            <div class="text-left">
-              <span class="text-sm font-medium">Book Appointment</span>
-              <p class="text-xs text-on-surface-variant">Slot management</p>
-            </div>
-          </div>
-          <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">chevron_right</span>
-        </button>
+  <!-- Numbers -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    @if (seesAppointments) {
+      <div class="bg-white rounded-xl shadow-card p-4 sm:p-5 border border-outline-variant">
+        <p class="text-label-sm text-outline uppercase tracking-wider">Today's appointments</p>
+        <p class="text-headline-md sm:text-display-lg text-on-surface mt-1 sm:mt-2" id="stat-today">{{ todays.length }}</p>
+      </div>
+    }
+    @if (seesTotals && stats) {
+      <div class="bg-white rounded-xl shadow-card p-4 sm:p-5 border border-outline-variant">
+        <p class="text-label-sm text-outline uppercase tracking-wider">Total patients</p>
+        <p class="text-headline-md sm:text-display-lg text-on-surface mt-1 sm:mt-2" id="stat-patients">{{ stats.totalPatients }}</p>
+      </div>
+      @if (stats.pendingBills !== null) {
+        <div class="bg-white rounded-xl shadow-card p-4 sm:p-5 border border-outline-variant">
+          <p class="text-label-sm text-outline uppercase tracking-wider">Unpaid bills</p>
+          <p class="text-headline-md sm:text-display-lg text-on-surface mt-1 sm:mt-2" id="stat-bills">{{ stats.pendingBills }}</p>
+        </div>
+      }
+      <div class="bg-white rounded-xl shadow-card p-4 sm:p-5 border border-outline-variant">
+        <p class="text-label-sm text-outline uppercase tracking-wider">Active doctors</p>
+        <p class="text-headline-md sm:text-display-lg text-on-surface mt-1 sm:mt-2" id="stat-doctors">{{ stats.activeDoctors }}</p>
+      </div>
+    }
+  </div>
 
-        <button class="w-full flex items-center justify-between px-4 py-3 bg-white border-2 border-status-green/20 text-status-green rounded-xl hover:bg-status-green/5 transition-all group">
-          <div class="flex items-center gap-3">
-            <div class="bg-status-green/10 p-2 rounded-lg">
-              <span class="material-symbols-outlined text-[20px]">payments</span>
-            </div>
-            <div class="text-left">
-              <span class="text-sm font-medium">Collect Payment</span>
-              <p class="text-xs text-on-surface-variant">Invoice & billing</p>
-            </div>
-          </div>
-          <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">chevron_right</span>
-        </button>
+  @if (mine) {
+    <!-- A doctor's own numbers: their work and what their visits were billed, not the clinic's money. -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4" id="my-performance">
+      <div class="rounded-xl p-4 border border-blue-200 bg-blue-50">
+        <p class="text-label-sm text-blue-800 uppercase tracking-wider">Seen this month</p>
+        <p class="text-headline-md text-blue-950 mt-1" id="mine-month">{{ mine.consultationsThisMonth }}</p>
+      </div>
+      <div class="rounded-xl p-4 border border-emerald-200 bg-emerald-50">
+        <p class="text-label-sm text-emerald-800 uppercase tracking-wider">Patients this year</p>
+        <p class="text-headline-md text-emerald-950 mt-1" id="mine-patients">{{ mine.patientsThisYear }}</p>
+      </div>
+      <div class="rounded-xl p-4 border border-amber-200 bg-amber-50">
+        <p class="text-label-sm text-amber-900 uppercase tracking-wider">Billed this month</p>
+        <p class="text-headline-md text-amber-950 mt-1" id="mine-billed">{{ mine.billedThisMonthInPaisa | money }}</p>
+      </div>
+      <div class="rounded-xl p-4 border border-violet-200 bg-violet-50">
+        <p class="text-label-sm text-violet-800 uppercase tracking-wider">Billed this year</p>
+        <p class="text-headline-md text-violet-950 mt-1">{{ mine.billedThisYearInPaisa | money }}</p>
       </div>
     </div>
+  }
 
-    <!-- Priority Alert -->
-    <div class="bg-medical-blue/5 rounded-xl border border-medical-blue/20 p-5">
-      <div class="flex items-center gap-2 mb-3">
-        <span class="material-symbols-outlined text-medical-blue">emergency</span>
-        <h4 class="text-sm font-semibold text-medical-blue">Priority Alert</h4>
-      </div>
-      <p class="text-sm text-on-surface mb-4">Dr. Sarah Jenkins requested a follow-up for Patient ID #84920 (Critical Labs).</p>
-      <button class="w-full text-sm font-medium text-white bg-medical-blue px-4 py-2 rounded-lg hover:bg-medical-blue-dark transition-colors">Review Now</button>
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
+    <div class="xl:col-span-2 space-y-4 sm:space-y-6">
+
+      <!-- This week -->
+      @if (seesAppointments) {
+        <div class="bg-white rounded-xl shadow-card border border-outline-variant overflow-hidden">
+          <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-outline-variant">
+            <h3 class="text-title-md text-on-surface">This week</h3>
+            <p class="text-body-sm text-outline">Appointments booked for each day</p>
+          </div>
+          <div class="p-4 sm:p-6">
+            <div class="flex items-end justify-between gap-2 sm:gap-3 h-32 sm:h-40" id="week-chart">
+              @for (w of week; track w.day; let i = $index) {
+                <div class="flex-1 flex flex-col items-center justify-end gap-1 h-full">
+                  <span class="text-xs text-on-surface-variant">{{ weekCounts[i] }}</span>
+                  <div class="w-full rounded-t-md" [class]="isToday(w.day) ? 'bg-primary' : 'bg-primary/30'" [style.height.%]="weekCounts[i] === 0 ? 2 : barHeight(weekCounts[i])"></div>
+                  <span class="text-xs" [class]="isToday(w.day) ? 'font-semibold text-primary' : 'text-outline'">{{ w.label }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's queue -->
+        <div class="bg-white rounded-xl shadow-card border border-outline-variant overflow-hidden">
+          <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-outline-variant flex justify-between items-center">
+            <div>
+              <h3 class="text-title-md text-on-surface">Today's queue</h3>
+              <p class="text-body-sm text-outline">In time order</p>
+            </div>
+            <a routerLink="../appointments" class="text-sm text-medical-blue hover:underline">All appointments</a>
+          </div>
+          @if (isLoading) {
+            <div class="flex justify-center py-10"><div class="w-8 h-8 border-2 border-gray-200 border-t-medical-blue rounded-full animate-spin"></div></div>
+          } @else if (todays.length === 0) {
+            <p class="text-center text-sm text-outline py-10" id="queue-empty">Nobody is booked for today.</p>
+          } @else {
+            <ul class="divide-y divide-gray-100" id="today-queue">
+              @for (a of todays; track a.id) {
+                <li class="px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3">
+                  <span class="w-14 text-sm font-semibold text-on-surface">{{ time(a) }}</span>
+                  <span class="flex-1 min-w-0">
+                    <span class="block text-sm font-medium text-on-surface truncate">{{ a.patient.fullName }}</span>
+                    <span class="block text-xs text-outline truncate">{{ a.doctor.fullName }} · token {{ a.tokenNumber }}</span>
+                  </span>
+                  <span class="px-2.5 py-1 text-xs font-medium rounded-full"
+                    [class]="a.status === 'PENDING' ? 'bg-orange-50 text-status-orange' : a.status === 'APPROVED' ? 'bg-green-50 text-status-green' : a.status === 'COMPLETED' ? 'bg-blue-50 text-medical-blue' : 'bg-gray-100 text-gray-600'">
+                    {{ a.status.charAt(0) + a.status.slice(1).toLowerCase() }}
+                  </span>
+                  @if (isDoctor && a.status === 'APPROVED') {
+                    <a [routerLink]="['../consultations', a.id]" class="text-sm text-medical-blue hover:underline">Start consultation</a>
+                  } @else if (canManage && a.status === 'PENDING') {
+                    <a routerLink="../appointments" class="text-sm text-medical-blue hover:underline">Review</a>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
     </div>
 
-    <!-- Upcoming Appointments -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-      <h4 class="text-sm font-semibold text-on-surface mb-4">Upcoming Appointments</h4>
-      <div class="space-y-4">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-medical-blue font-bold text-sm">JD</div>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-medium text-on-surface truncate">James Dean</p>
-            <p class="text-xs text-outline">10:30 AM - Consultation</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-medical-blue font-bold text-sm">AL</div>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-medium text-on-surface truncate">Anna Lee</p>
-            <p class="text-xs text-outline">11:15 AM - Routine Checkup</p>
-          </div>
-        </div>
-      </div>
-      <button class="mt-4 text-sm font-medium text-medical-blue hover:underline">View Schedule</button>
+    <!-- Quick actions -->
+    <div class="space-y-3">
+      <h3 class="text-title-md text-on-surface">Quick actions</h3>
+      @if (canManage) {
+        <a routerLink="../patients" class="flex items-center gap-3 px-4 py-3.5 bg-white border border-outline-variant rounded-xl hover:border-primary transition-colors">
+          <span class="material-symbols-outlined text-primary">person_add</span>
+          <span class="text-sm font-medium">Register patient</span>
+        </a>
+        <a routerLink="../appointments/book" class="flex items-center gap-3 px-4 py-3.5 bg-white border border-outline-variant rounded-xl hover:border-primary transition-colors">
+          <span class="material-symbols-outlined text-primary">add_task</span>
+          <span class="text-sm font-medium">Book appointment</span>
+        </a>
+        <a routerLink="../billing" class="flex items-center gap-3 px-4 py-3.5 bg-white border border-outline-variant rounded-xl hover:border-primary transition-colors">
+          <span class="material-symbols-outlined text-primary">request_quote</span>
+          <span class="text-sm font-medium">Bills</span>
+        </a>
+      }
+      @if (isDoctor) {
+        <a routerLink="../appointments" class="flex items-center gap-3 px-4 py-3.5 bg-white border border-outline-variant rounded-xl hover:border-primary transition-colors">
+          <span class="material-symbols-outlined text-primary">event</span>
+          <span class="text-sm font-medium">My appointments</span>
+        </a>
+        <a routerLink="../prescriptions" class="flex items-center gap-3 px-4 py-3.5 bg-white border border-outline-variant rounded-xl hover:border-primary transition-colors">
+          <span class="material-symbols-outlined text-primary">receipt_long</span>
+          <span class="text-sm font-medium">Prescriptions</span>
+        </a>
+      }
+      @if (role === 'ADMIN') {
+        <a routerLink="../reports" class="flex items-center gap-3 px-4 py-3.5 bg-white border border-outline-variant rounded-xl hover:border-primary transition-colors">
+          <span class="material-symbols-outlined text-primary">bar_chart</span>
+          <span class="text-sm font-medium">Reports</span>
+        </a>
+      }
     </div>
-
-    <!-- Department Status -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-      <h4 class="text-xs font-medium text-outline uppercase tracking-wider mb-4">Department Status</h4>
-      <div class="space-y-3">
-        <div class="flex items-center justify-between py-2 px-3 hover:bg-surface-container rounded-lg transition-colors">
-          <div class="flex items-center gap-3">
-            <span class="w-2 h-2 rounded-full bg-medical-blue"></span>
-            <span class="text-sm text-on-surface">Radiology</span>
-          </div>
-          <span class="text-xs text-outline">Busy</span>
-        </div>
-        <div class="flex items-center justify-between py-2 px-3 hover:bg-surface-container rounded-lg transition-colors">
-          <div class="flex items-center gap-3">
-            <span class="w-2 h-2 rounded-full bg-status-green"></span>
-            <span class="text-sm text-on-surface">Pathology Lab</span>
-          </div>
-          <span class="text-xs text-outline">Normal</span>
-        </div>
-        <div class="flex items-center justify-between py-2 px-3 hover:bg-surface-container rounded-lg transition-colors">
-          <div class="flex items-center gap-3">
-            <span class="w-2 h-2 rounded-full bg-status-red"></span>
-            <span class="text-sm text-on-surface">Emergency Ward</span>
-          </div>
-          <span class="text-xs font-medium text-status-red">Critical</span>
-        </div>
-      </div>
-    </div>
-
   </div>
 </div>

@@ -7,6 +7,8 @@ import {
   AppointmentTrend,
   RevenueReport,
   DoctorPerformance,
+  BillsStatusReport,
+  MyPerformance,
 } from '../models/report.model';
 import { environment } from '../../../environments/environment';
 
@@ -18,6 +20,11 @@ export class ReportService {
 
   getDashboardStats(): Observable<ApiResponse<DashboardStats>> {
     return this.http.get<ApiResponse<DashboardStats>>(`${this.baseUrl}/dashboard`);
+  }
+
+  /** The signed-in doctor's own numbers. */
+  getMyPerformance(): Observable<ApiResponse<MyPerformance>> {
+    return this.http.get<ApiResponse<MyPerformance>>(`${this.baseUrl}/my-performance`);
   }
 
   getAppointmentTrends(): Observable<ApiResponse<AppointmentTrend[]>> {
@@ -36,7 +43,13 @@ export class ReportService {
     return this.http.get<ApiResponse<AppointmentTrend[]>>(`${this.baseUrl}/appointments-per-month`);
   }
 
-  getBillsStatus(): Observable<ApiResponse<DashboardStats>> {
-    return this.http.get<ApiResponse<DashboardStats>>(`${this.baseUrl}/bills-status`);
+  getBillsStatus(): Observable<ApiResponse<BillsStatusReport>> {
+    return this.http.get<ApiResponse<BillsStatusReport>>(`${this.baseUrl}/bills-status`);
+  }
+
+  exportReportPdf(): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/export/pdf`, {
+      responseType: 'blob'
+    });
   }
 }

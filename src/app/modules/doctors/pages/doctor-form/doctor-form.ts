@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { EffectiveLicenseService } from '../../../../core/services/effective-license.service';
 import {
   FormBuilder,
   FormGroup,
@@ -9,6 +10,9 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { DoctorService } from '../../../../core/services/doctor.service';
 
+import { DepartmentService } from '../../../../core/services/department.service';
+import { Department } from '../../../../core/models/department.model';
+import { CurrencySymbolPipe } from '../../../../shared/pipes/money.pipe';
 @Component({
   selector: 'app-doctor-form',
   template: `
@@ -23,7 +27,7 @@ import { DoctorService } from '../../../../core/services/doctor.service';
         <h2 class="text-lg font-bold text-[#1E293B] mb-6">Doctor Registration</h2>
 
         <form [formGroup]="doctorForm" (ngSubmit)="onSubmit()" class="space-y-4">
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="fullName" class="block text-sm font-medium text-[#475569] mb-1">Full Name</label>
               <input
@@ -50,7 +54,7 @@ import { DoctorService } from '../../../../core/services/doctor.service';
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="qualification" class="block text-sm font-medium text-[#475569] mb-1">Qualification</label>
               <input
@@ -75,7 +79,7 @@ import { DoctorService } from '../../../../core/services/doctor.service';
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="phone" class="block text-sm font-medium text-[#475569] mb-1">Phone</label>
               <input
@@ -100,7 +104,7 @@ import { DoctorService } from '../../../../core/services/doctor.service';
 
           <div>
             <label for="consultationFee" class="block text-sm font-medium text-[#475569] mb-1"
-              >Consultation Fee (₹)</label
+              >Consultation Fee ({{ 'home' | currencySymbol }})</label
             >
             <input
               id="consultationFee"
@@ -110,6 +114,22 @@ import { DoctorService } from '../../../../core/services/doctor.service';
               placeholder="500"
             />
           </div>
+
+          @if (departments.length) {
+            <div>
+              <label for="departmentId" class="block text-sm font-medium text-[#475569] mb-1">Department</label>
+              <select
+                id="departmentId"
+                formControlName="departmentId"
+                class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[#0052CC]"
+              >
+                <option value="">Clinic-wide (no department)</option>
+                @for (d of departments; track d.id) {
+                  <option [value]="d.id">{{ d.name }}</option>
+                }
+              </select>
+            </div>
+          }
 
           @if (error) {
             <div class="text-sm text-status-red bg-status-red/5 p-3 rounded-lg">
@@ -135,14 +155,18 @@ import { DoctorService } from '../../../../core/services/doctor.service';
       </div>
     </div>
   `,
-  imports: [RouterLink, FormsModule, ReactiveFormsModule],
+  imports: [CurrencySymbolPipe, RouterLink, FormsModule, ReactiveFormsModule],
 })
 export class DoctorForm {
   private fb = inject(FormBuilder);
   private doctorService = inject(DoctorService);
   private router = inject(Router);
+  private departmentService = inject(DepartmentService);
+  /** Departments are a plan module; without it the doctor screens do not mention them. */
+  private readonly hasDepartments = inject(EffectiveLicenseService).activeModules().includes('DEPARTMENT');
 
   doctorForm: FormGroup;
+  departments: Department[] = [];
   isSubmitting = false;
   error = '';
 
@@ -155,7 +179,11 @@ export class DoctorForm {
       phone: ['', Validators.pattern('^[0-9]{10}$')],
       email: ['', Validators.email],
       consultationFee: [0, [Validators.required, Validators.min(1)]],
+      departmentId: [''],
     });
+    if (this.hasDepartments) {
+      this.departmentService.getDepartments().subscribe({ next: (list) => (this.departments = list), error: () => (this.departments = []) });
+    }
   }
 
   onSubmit() {
@@ -173,6 +201,7 @@ export class DoctorForm {
       phone: formVal.phone,
       email: formVal.email,
       consultationFeeInPaisa: (formVal.consultationFee || 0) * 100,
+      departmentId: formVal.departmentId || null,
       isActive: true,
     };
 

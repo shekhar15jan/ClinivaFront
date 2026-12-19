@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { Doctor, DoctorWithSlots, DoctorAvailability, UpdateAvailabilityRequest } from '../models/doctor.model';
-import { ApiResponse } from '../models/common.model';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { Doctor, DoctorFilter, DoctorWithSlotsResponse, AvailabilityDto, UpdateAvailabilityRequest } from '../models/doctor.model';
+import { ApiResponse, PagedResponse, RawPagedResponse } from '../models/common.model';
 import { environment } from '../../../environments/environment';
 
 @Injectable({
@@ -13,12 +13,32 @@ export class DoctorService {
 
   private readonly apiUrl = `${environment.apiUrl}/hms/doctors`;
 
-  getDoctors(): Observable<ApiResponse<Doctor[]>> {
-    return this.http.get<ApiResponse<Doctor[]>>(this.apiUrl);
+  getDoctors(
+    page = 0,
+    size = 20,
+    filter: DoctorFilter = {},
+  ): Observable<ApiResponse<PagedResponse<Doctor>>> {
+    let params = new HttpParams().set('page', page).set('size', size).set('sort', 'fullName,asc');
+    for (const [key, value] of Object.entries(filter)) {
+      if (value) params = params.set(key, value);
+    }
+    return this.http
+      .get<ApiResponse<RawPagedResponse<Doctor>>>(this.apiUrl, { params })
+      .pipe(
+        map((response) => ({
+          ...response,
+          data: PagedResponse.from(response.data),
+        })),
+      );
   }
 
-  getDoctorsWithSlots(date: string): Observable<ApiResponse<DoctorWithSlots[]>> {
-    return this.http.get<ApiResponse<DoctorWithSlots[]>>(`${this.apiUrl}/with-slots?date=${date}`);
+  /** The specializations the clinic's doctors have, for the filter. */
+  getSpecializations(): Observable<string[]> {
+    return this.http.get<ApiResponse<string[]>>(`${this.apiUrl}/specializations`).pipe(map((res) => res.data ?? []));
+  }
+
+  getDoctorsWithSlots(date: string): Observable<ApiResponse<DoctorWithSlotsResponse[]>> {
+    return this.http.get<ApiResponse<DoctorWithSlotsResponse[]>>(`${this.apiUrl}/with-slots?date=${date}`);
   }
 
   getDoctorById(id: string): Observable<ApiResponse<Doctor>> {
@@ -37,11 +57,18 @@ export class DoctorService {
     return this.http.delete<ApiResponse<void>>(`${this.apiUrl}/${id}`);
   }
 
-  getAvailability(doctorId: string): Observable<ApiResponse<DoctorAvailability[]>> {
-    return this.http.get<ApiResponse<DoctorAvailability[]>>(`${this.apiUrl}/${doctorId}/availability`);
+  getAvailability(doctorId: string): Observable<ApiResponse<AvailabilityDto[]>> {
+    return this.http.get<ApiResponse<AvailabilityDto[]>>(`${this.apiUrl}/${doctorId}/availability`);
   }
 
-  setAvailability(doctorId: string, availability: UpdateAvailabilityRequest): Observable<ApiResponse<DoctorAvailability[]>> {
-    return this.http.put<ApiResponse<DoctorAvailability[]>>(`${this.apiUrl}/${doctorId}/availability`, availability);
+  setAvailability(doctorId: string, availability: UpdateAvailabilityRequest): Observable<ApiResponse<void>> {
+    return this.http.put<ApiResponse<void>>(`${this.apiUrl}/${doctorId}/availability`, availability);
+  }
+
+  /** FR-DOC-01: the doctor's photo (PNG, JPEG or WebP, up to 512 KB). */
+  uploadPhoto(doctorId: string, file: File): Observable<ApiResponse<Doctor>> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<ApiResponse<Doctor>>(`${this.apiUrl}/${doctorId}/photo`, form);
   }
 }

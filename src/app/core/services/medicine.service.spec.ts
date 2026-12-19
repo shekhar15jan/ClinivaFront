@@ -58,14 +58,14 @@ describe('MedicineService', () => {
     it('should GET medicine by id', () => {
       const mockResponse: ApiResponse<Medicine> = {
         success: true,
-        data: { id: 'm1', name: 'Paracetamol', genericName: 'Acetaminophen', manufacturer: 'ABC', category: 'Analgesic', unit: 'Tablet', priceInPaisa: 500, isActive: true, createdAt: '' },
+        data: { id: 'm1', medicineName: 'Paracetamol', genericName: 'Acetaminophen', manufacturer: 'ABC', category: 'Analgesic', unit: 'Tablet', priceInPaisa: 500, quantity: 100, isDiscontinued: false, createdAt: '' },
         message: '',
         timestamp: '',
         requestId: '',
       };
 
       service.getMedicineById('m1').subscribe((res) => {
-        expect(res.data.name).toBe('Paracetamol');
+        expect(res.data.medicineName).toBe('Paracetamol');
       });
 
       const req = httpMock.expectOne(`${baseUrl}/m1`);
@@ -90,7 +90,7 @@ describe('MedicineService', () => {
 
   describe('createMedicine', () => {
     it('should POST a new medicine', () => {
-      const medicine: Partial<Medicine> = { name: 'Ibuprofen', genericName: 'Ibuprofen', manufacturer: 'XYZ', category: 'Painkiller', unit: 'Tablet', priceInPaisa: 1000, isActive: true };
+      const medicine: Partial<Medicine> = { medicineName: 'Ibuprofen', genericName: 'Ibuprofen', manufacturer: 'XYZ', category: 'Painkiller', unit: 'Tablet', priceInPaisa: 1000, isDiscontinued: false };
 
       service.createMedicine(medicine).subscribe();
 
@@ -133,6 +133,19 @@ describe('MedicineService', () => {
 
       const req = httpMock.expectOne(`${baseUrl}/m1`);
       req.flush({ success: false }, { status: 404, statusText: 'Not Found' });
+    });
+  });
+
+  describe('uploadMedicines', () => {
+    it('should POST FormData to upload', () => {
+      const file = new File(['csv content'], 'medicines.csv', { type: 'text/csv' });
+
+      service.uploadMedicines(file).subscribe();
+
+      const req = httpMock.expectOne(`${baseUrl}/upload`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toBeInstanceOf(FormData);
+      req.flush({ success: true, data: { imported: 10, errors: [] } } as unknown as ApiResponse<unknown>);
     });
   });
 });

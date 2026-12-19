@@ -1,4 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { DepartmentService } from '../../../../core/services/department.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { fakeAuth } from '../../../../testing/role-permissions';
 import { DoctorList } from './doctor-list';
 import { DoctorService } from '../../../../core/services/doctor.service';
 import { of, throwError } from 'rxjs';
@@ -12,14 +15,30 @@ describe('DoctorList', () => {
     qualification: 'MD', consultationFeeInPaisa: 50000, isActive: true, email: 'anita@test.com',
   };
 
-  const mockResponse: ApiResponse<Doctor[]> = {
-    success: true, data: [mockDoctor], message: 'ok', timestamp: '', requestId: 'r1',
+  const mockResponse: ApiResponse<{
+    content: Doctor[];
+    pageNumber: number;
+    pageSize: number;
+    totalElements: number;
+    totalPages: number;
+    last: boolean;
+  }> = {
+    success: true,
+    data: { content: [mockDoctor], pageNumber: 0, pageSize: 20, totalElements: 1, totalPages: 1, last: true },
+    message: 'ok',
+    timestamp: '',
+    requestId: 'r1',
   };
 
   function createComponent(overrides?: Partial<DoctorService>) {
     TestBed.configureTestingModule({
       providers: [
-        { provide: DoctorService, useValue: { getDoctors: vi.fn().mockReturnValue(of(mockResponse)), ...overrides } },
+        {
+          provide: DoctorService,
+          useValue: { getDoctors: vi.fn().mockReturnValue(of(mockResponse)), getSpecializations: vi.fn().mockReturnValue(of(['Cardiology'])), ...overrides },
+        },
+        { provide: DepartmentService, useValue: { getDepartments: vi.fn().mockReturnValue(of([])) } },
+        { provide: AuthService, useValue: fakeAuth('ADMIN') },
       ],
     });
     return TestBed.runInInjectionContext(() => new DoctorList());

@@ -2,19 +2,24 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientModule, HTTP_INTERCEPTORS, HttpClient } from '@angular/common/http';
 import { MockBackendInterceptor } from './mock-backend.interceptor';
 import { firstValueFrom } from 'rxjs';
-import { vi } from 'vitest';
 
-vi.mock('../../../environments/environment', () => ({
-  environment: { production: false, apiUrl: 'http://localhost:8080/api/v1', enableMock: true }
-}));
+import { environment } from '../../../environments/environment';
+import { EffectiveLicenseService } from '../../core/services/effective-license.service';
+import { of } from 'rxjs';
 
 describe('MockBackendInterceptor', () => {
   let http: HttpClient;
+  const originalEnableMock = environment.enableMock;
+
+  beforeAll(() => { environment.enableMock = true; });
+  afterAll(() => { environment.enableMock = originalEnableMock; });
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientModule],
       providers: [
+        { provide: EffectiveLicenseService, useValue: { loadLicense: () => of({}), clear: () => undefined, setLicenseFromTenantContext: () => undefined, seedModules: () => undefined } },
+        
         { provide: HTTP_INTERCEPTORS, useClass: MockBackendInterceptor, multi: true },
       ],
     });
@@ -78,12 +83,12 @@ describe('MockBackendInterceptor', () => {
 
     it('should return doctors with available slots', async () => {
       const res = await firstValueFrom(
-        http.get<{ success: boolean; data: { availableSlots: string[] }[] }>(
+        http.get<{ success: boolean; data: { availability: unknown[] }[] }>(
           '/api/v1/hms/doctors/with-slots'
         )
       );
       expect(res.success).toBe(true);
-      expect(res.data[0].availableSlots).toBeDefined();
+      expect(res.data[0].availability).toBeDefined();
     });
   });
 

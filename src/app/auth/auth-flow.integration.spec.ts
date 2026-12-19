@@ -7,6 +7,8 @@ import { HTTP_INTERCEPTORS } from '@angular/common/http';
 import { AuthInterceptor } from '../core/interceptors/auth.interceptor';
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { EffectiveLicenseService } from '../core/services/effective-license.service';
+import { of } from 'rxjs';
 
 describe('Auth Flow Integration', () => {
   let authService: AuthService;
@@ -21,6 +23,8 @@ describe('Auth Flow Integration', () => {
         ]),
       ],
       providers: [
+        { provide: EffectiveLicenseService, useValue: { loadLicense: () => of({}), clear: () => undefined, setLicenseFromTenantContext: () => undefined, seedModules: () => undefined } },
+        
         AuthService,
         AuthGuard,
         { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
@@ -79,7 +83,7 @@ describe('Auth Flow Integration', () => {
 
     it('Step 3: AuthGuard should allow access to dashboard after login', () => {
       const authData = {
-        accessToken: 'mock.jwt.token',
+        token: 'mock.jwt.token',
         refreshToken: 'mock.refresh.token',
         user: { id: 'u1', email: 'admin@cliniva.com', role: 'ADMIN' },
         tenant: { id: 't1', name: 'Cliniva', activeModules: [] },

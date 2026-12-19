@@ -3,7 +3,7 @@ import { LoginEmail } from './login-email';
 import { AuthService } from '../../../core/services/auth.service';
 import { TenantContextService } from '../../../core/services/tenant-context.service';
 import { Router, ActivatedRoute } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 function createLoginEmail() {
@@ -28,6 +28,20 @@ function createLoginEmail() {
 }
 
 describe('LoginEmail', () => {
+  it('goToRequestAccess opens the access form and keeps the typed email', () => {
+    const { component, routerSpy, authSpy } = createLoginEmail();
+    component.email = 'new@person.test';
+    component.goToRequestAccess();
+    expect(authSpy.pendingEmail).toBe('new@person.test');
+    expect(routerSpy.navigate).toHaveBeenCalledWith(['/test-hospital/request-access']);
+  });
+
+  it('goToRegister opens the registration page of the clinic', () => {
+    const { component, routerSpy } = createLoginEmail();
+    component.goToRegister();
+    expect(routerSpy.navigate).toHaveBeenCalledWith(['/test-hospital/register']);
+  });
+
   it('should create', () => {
     const { component } = createLoginEmail();
     expect(component).toBeTruthy();
@@ -49,7 +63,7 @@ describe('LoginEmail', () => {
         { provide: AuthService, useValue: { sendOtp: vi.fn() } },
         { provide: TenantContextService, useValue: { tenant: vi.fn().mockReturnValue(null) } },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: ActivatedRoute, useValue: { parent: { snapshot: { params: { hospitalCode: '' } } } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { params: {} }, parent: { snapshot: { params: { hospitalCode: '' } } } } },
       ],
     });
     const component = TestBed.runInInjectionContext(() => new LoginEmail());
@@ -62,8 +76,10 @@ describe('LoginEmail', () => {
     const { component, authSpy } = createLoginEmail();
     component.email = 'admin@cliniva.com';
     component.sendOtp();
+    // The clinic in the link picks the right account when an email is used at several clinics.
     expect(authSpy.sendOtp).toHaveBeenCalledWith({
       email: 'admin@cliniva.com',
+      tenantCode: 'test-hospital',
     });
   });
 
@@ -121,5 +137,33 @@ describe('LoginEmail', () => {
     component.email = 'admin@cliniva.com';
     component.sendOtp();
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/test-hospital/otp']);
+  });
+
+  describe('forced password change', () => {
+    it('offers to set a new password when the server requires one', () => {
+      const { component, authSpy } = createLoginEmail();
+      authSpy.sendOtp.mockReturnValue(throwError(() => ({
+        error: { message: 'Password change required. Please reset your password before signing in.' },
+      })));
+      component.email = 'sai@clinic.test';
+      component.sendOtp();
+      expect(component.passwordChangeRequired).toBe(true);
+    });
+
+    it('does not offer it for other failures', () => {
+      const { component, authSpy } = createLoginEmail();
+      authSpy.sendOtp.mockReturnValue(throwError(() => ({ error: { message: 'Tenant is suspended. Access denied.' } })));
+      component.email = 'sai@clinic.test';
+      component.sendOtp();
+      expect(component.passwordChangeRequired).toBe(false);
+    });
+
+    it('carries the typed email to the change-password page', () => {
+      const { component, authSpy, routerSpy } = createLoginEmail();
+      component.email = 'sai@clinic.test';
+      component.goToChangePassword();
+      expect(authSpy.pendingEmail).toBe('sai@clinic.test');
+      expect(routerSpy.navigate).toHaveBeenCalledWith(['/test-hospital/change-password']);
+    });
   });
 });

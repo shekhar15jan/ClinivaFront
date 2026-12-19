@@ -6,9 +6,11 @@ COPY . .
 ENV NODE_OPTIONS="--max-old-space-size=2048"
 RUN npm run build -- --configuration production
 
-FROM nginx:alpine
-COPY --from=build /app/dist/cliniva-front/browser /usr/share/nginx/html
+FROM nginx:1.30-alpine
+# Security fixes released since the base image was built.
+RUN apk upgrade --no-cache
+COPY --from=build /app/dist/ClinivaFront/browser /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD wget -qO- http://localhost:80/ || exit 1
+  CMD wget -qO- http://127.0.0.1/ || exit 1

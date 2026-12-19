@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { PatientService } from './patient.service';
-import { Patient, PatientVisit } from '../models/patient.model';
+import { Patient, PatientVisitResponse } from '../models/patient.model';
 import { ApiResponse, PagedResponse } from '../models/common.model';
 import { environment } from '../../../environments/environment';
 
@@ -41,17 +41,9 @@ describe('PatientService', () => {
         expect(res.data.pageNumber).toBe(0);
       });
 
-      const req = httpMock.expectOne(`${apiUrl}?page=0&size=10`);
+      const req = httpMock.expectOne(`${apiUrl}?page=0&size=20&sort=createdAt,desc`);
       expect(req.request.method).toBe('GET');
       req.flush(mockResponse);
-    });
-
-    it('should include search param when provided', () => {
-      service.getPatients(1, 20, 'john').subscribe();
-
-      const req = httpMock.expectOne(`${apiUrl}?page=1&size=20&search=john`);
-      expect(req.request.method).toBe('GET');
-      req.flush({ success: true, data: {} } as unknown as ApiResponse<unknown>);
     });
 
     it('should handle error', () => {
@@ -61,8 +53,25 @@ describe('PatientService', () => {
         },
       });
 
-      const req = httpMock.expectOne(`${apiUrl}?page=0&size=10`);
+      const req = httpMock.expectOne(`${apiUrl}?page=0&size=20&sort=createdAt,desc`);
       req.flush({ success: false }, { status: 500, statusText: 'Server Error' });
+    });
+  });
+
+  describe("the signed-in patient's own record", () => {
+    it('reads it from /me without sending any id', () => {
+      service.getMyProfile().subscribe();
+      const req = httpMock.expectOne(`${apiUrl}/me`);
+      expect(req.request.method).toBe('GET');
+      req.flush({ success: true, data: {} } as unknown as ApiResponse<unknown>);
+    });
+
+    it('updates it at /me', () => {
+      service.updateMyProfile({ phone: '9876500000' }).subscribe();
+      const req = httpMock.expectOne(`${apiUrl}/me`);
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ phone: '9876500000' });
+      req.flush({ success: true, data: {} } as unknown as ApiResponse<unknown>);
     });
   });
 
@@ -123,22 +132,61 @@ describe('PatientService', () => {
 
   describe('getPatientVisits', () => {
     it('should GET visits by patient id', () => {
-      const mockResponse: ApiResponse<PatientVisit[]> = {
+      const mockResponse: ApiResponse<PatientVisitResponse> = {
         success: true,
-        data: [{ id: 'v1', date: '2024-01-01', doctorName: 'Dr. A', diagnosis: 'Fever' }],
+        data: { patientId: 'p1', patientName: 'John', visits: [{ appointmentId: 'a1', appointmentDate: '2024-01-01', appointmentTime: '10:00', doctorName: 'Dr. A', status: 'COMPLETED' }] },
         message: '',
         timestamp: '',
         requestId: '',
       };
 
       service.getPatientVisits('p1').subscribe((res) => {
-        expect(res.data.length).toBe(1);
-        expect(res.data[0].doctorName).toBe('Dr. A');
+        expect(res.data.visits.length).toBe(1);
+        expect(res.data.visits[0].doctorName).toBe('Dr. A');
       });
 
       const req = httpMock.expectOne(`${apiUrl}/p1/visits`);
       expect(req.request.method).toBe('GET');
       req.flush(mockResponse);
+    });
+  });
+
+  describe('searchPatients', () => {
+    it('should GET one page of matches for the query', () => {
+      service.searchPatients(' john ', 2).subscribe((res) => {
+        expect(res.data.content.length).toBe(1);
+        expect(res.data.totalElements).toBe(45);
+      });
+
+      const req = httpMock.expectOne((r) => r.url === `${apiUrl}/search`);
+      expect(req.request.params.get('q')).toBe('john');
+      expect(req.request.params.get('page')).toBe('2');
+      expect(req.request.method).toBe('GET');
+      req.flush({ success: true, data: { content: [{ id: 'p1' }], number: 2, size: 20, totalElements: 45, totalPages: 3 },
+        message: '', timestamp: '', requestId: '' });
+    });
+  });
+
+  describe('uploadPatients', () => {
+    it('should POST FormData to upload', () => {
+      const file = new File(['csv content'], 'patients.csv', { type: 'text/csv' });
+
+      service.uploadPatients(file).subscribe();
+
+      const req = httpMock.expectOne(`${apiUrl}/upload`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toBeInstanceOf(FormData);
+      req.flush({ success: true, data: { imported: 5, errors: [] } } as unknown as ApiResponse<unknown>);
+    });
+  });
+
+  describe('deletePatient', () => {
+    it('should DELETE patient by id', () => {
+      service.deletePatient('p1').subscribe();
+
+      const req = httpMock.expectOne(`${apiUrl}/p1`);
+      expect(req.request.method).toBe('DELETE');
+      req.flush({ success: true, data: undefined } as unknown as ApiResponse<unknown>);
     });
   });
 });
