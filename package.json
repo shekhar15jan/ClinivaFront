@@ -52,7 +52,7 @@
     "@angular/compiler-cli": "^21.2.20",
     "@angular/platform-browser-dynamic": "^21.2.20",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.61.1",
+    "@playwright/test": "^1.66.0",
     "@types/express": "^5.0.1",
     "@types/node": "^20.17.19",
     "@vitest/browser-playwright": "^4.1.10",
