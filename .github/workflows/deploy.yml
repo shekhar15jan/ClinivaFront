@@ -40,7 +40,7 @@ jobs:
       API_URL: ${{ vars.API_URL }}
       SITE_DIR: ${{ vars.HOSTINGER_SITE_DIR }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 22
