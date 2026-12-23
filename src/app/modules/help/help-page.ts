@@ -2,11 +2,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service';
 import { HELP_ARTICLES, HelpArticle, articlesFor } from './help-content';
 import { TourService } from './tour.service';
+import { HelpGuidesComponent } from './help-guides';
 
 /** Help: short articles for the signed-in role, and the button that starts the tour again. */
 @Component({
   selector: 'app-help-page',
   standalone: true,
+  imports: [HelpGuidesComponent],
   template: `
     <div class="max-w-3xl mx-auto">
       <div class="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-5 sm:p-6 mb-4">
@@ -54,11 +56,12 @@ import { TourService } from './tour.service';
           <p class="text-sm text-slate-600">No guides yet for this role.</p>
         }
       </div>
+      <app-help-guides [role]="auth.currentUser()?.role" [all]="all()"></app-help-guides>
     </div>
   `,
 })
 export class HelpPageComponent {
-  private auth = inject(AuthService);
+  protected auth = inject(AuthService);
   protected tour = inject(TourService);
   protected all = signal(false);
 
