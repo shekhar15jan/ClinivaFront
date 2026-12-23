@@ -12,6 +12,7 @@ import { fromMinor, homeCurrency, toMinor } from '../../../../core/utils/money';
 import { CurrencyInfo, CurrencyService } from '../../../../core/services/currency.service';
 import { TenantContextService } from '../../../../core/services/tenant-context.service';
 import { ExchangeRatesComponent } from './exchange-rates';
+import { WhatsAppSettingsComponent } from '../whatsapp-settings/whatsapp-settings';
 
 @Component({
   selector: 'app-clinic-settings',
@@ -348,8 +349,9 @@ import { ExchangeRatesComponent } from './exchange-rates';
     @if (multiCurrency) {
       <div class="px-6 pb-6"><app-exchange-rates></app-exchange-rates></div>
     }
+    <div class="px-6 pb-6"><app-whatsapp-settings></app-whatsapp-settings></div>
   `,
-  imports: [CurrencySymbolPipe, FormsModule, ExchangeRatesComponent],
+  imports: [CurrencySymbolPipe, FormsModule, ExchangeRatesComponent, WhatsAppSettingsComponent],
 })
 export class ClinicSettingsPage implements OnInit {
   public router = inject(Router);

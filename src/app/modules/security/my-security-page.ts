@@ -11,12 +11,12 @@ import { MyWhatsAppService } from './my-whatsapp.service';
     <div class="max-w-xl mx-auto p-4 space-y-4">
       <h1 class="text-xl font-semibold text-slate-900">My sign-in security</h1>
       <p class="text-sm text-slate-600">
-        After the code we email you, we can also send a second code to your WhatsApp. It makes it much harder for anyone else to sign in as you.
+        After the code we email you, we ask for a second code. It makes it much harder for anyone else to sign in as you. The code goes to your WhatsApp when you have added a number and WhatsApp is connected; until then it is sent by email.
       </p>
 
       @if (!available()) {
         <div id="whatsapp-unavailable" class="bg-amber-50 text-amber-950 rounded-lg px-3 py-2 text-sm" role="status">
-          WhatsApp codes are not switched on yet. You can add your number now; the second code starts once CodeAtCloud connects WhatsApp.
+          WhatsApp is not connected on this platform yet, so your second code is sent by email. Adding your number now moves the code to WhatsApp once CodeAtCloud connects it.
         </div>
       }
       @if (message()) {

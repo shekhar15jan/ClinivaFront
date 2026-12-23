@@ -1,7 +1,7 @@
 <div class="space-y-6 text-center">
   @if (awaitingSecondStep) {
     <p id="second-step-hint" class="text-sm text-outline text-left mb-6">
-      Your email code was right. Now enter the 6-digit code we sent to your WhatsApp
+      Your email code was right. Now enter the 6-digit code we sent to your {{ secondStepChannel === 'WHATSAPP' ? 'WhatsApp' : 'email' }}
       <strong class="text-on-surface">{{ secondStepNumber }}</strong>.
     </p>
   } @else {

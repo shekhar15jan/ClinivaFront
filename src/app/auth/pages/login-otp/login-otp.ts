@@ -38,6 +38,9 @@ export class LoginOtp implements OnInit {
   private readonly _secondStepNumber = signal<string>('');
   get secondStepNumber(): string { return this._secondStepNumber(); }
   get awaitingSecondStep(): boolean { return this._secondStepNumber() !== ''; }
+  /** WHATSAPP when the code went to WhatsApp, EMAIL otherwise (the e-mail fallback). */
+  private readonly _secondStepChannel = signal<string>('EMAIL');
+  get secondStepChannel(): string { return this._secondStepChannel(); }
 
   goToChangePassword(): void {
     this.router.navigate([`/${this.hospitalCode}/change-password`]);
@@ -88,11 +91,12 @@ export class LoginOtp implements OnInit {
       .subscribe({
         next: (response) => {
           this.isLoading = false;
-          const raw = response.data as unknown as { requiresSecondStep?: boolean; maskedNumber?: string } | undefined;
+          const raw = response.data as unknown as { requiresSecondStep?: boolean; maskedNumber?: string; secondStepChannel?: string } | undefined;
           if (response.success && raw?.requiresSecondStep) {
-            // The emailed code was right; now the code sent to WhatsApp.
+            // The emailed code was right; now the second code (WhatsApp, or email when WhatsApp is not connected).
             this.digits = ['', '', '', '', '', ''];
-            this._secondStepNumber.set(raw.maskedNumber || 'your WhatsApp');
+            this._secondStepChannel.set(raw.secondStepChannel === 'WHATSAPP' ? 'WHATSAPP' : 'EMAIL');
+            this._secondStepNumber.set(raw.maskedNumber || (this.secondStepChannel === 'WHATSAPP' ? 'your WhatsApp' : 'your email'));
             this.otpInputs?.first?.nativeElement.focus();
             return;
           }

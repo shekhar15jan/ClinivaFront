@@ -40,6 +40,8 @@ export interface AuthResponse {
 /** The answer to the emailed code when the person (or the clinic) also asks for a WhatsApp code: no session yet. */
 export interface SecondStepRequired {
   requiresSecondStep: true;
+  /** Where the second code went: WhatsApp, or e-mail when WhatsApp is not connected. */
+  secondStepChannel?: 'WHATSAPP' | 'EMAIL';
   /** The WhatsApp number the code went to, with all but the last two digits hidden. */
   maskedNumber: string;
 }
