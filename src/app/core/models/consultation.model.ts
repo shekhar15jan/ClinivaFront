@@ -6,6 +6,11 @@ export interface Vitals {
   pulse?: string;
 }
 
+export interface Icd10Code {
+  code: string;
+  description: string;
+}
+
 export interface Consultation {
   id: string;
   appointmentId: string;
@@ -14,6 +19,7 @@ export interface Consultation {
   chiefComplaints: string;
   examinationFindings?: string;
   diagnosis?: string;
+  diagnosisCode?: string;
   clinicalNotes?: string;
   vitals?: Vitals;
   createdAt: string;
@@ -26,6 +32,7 @@ export interface CreateConsultationRequest {
   chiefComplaints: string;
   examinationFindings?: string;
   diagnosis?: string;
+  diagnosisCode?: string;
   clinicalNotes?: string;
   vitals?: Vitals;
 }

@@ -1,5 +1,7 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import {
   FormBuilder, FormGroup, FormArray, Validators, FormsModule, ReactiveFormsModule,
 } from '@angular/forms';
@@ -12,7 +14,7 @@ import { Allergy, AllergySeverity, SafetyWarning } from '../../../../core/models
 import { Medicine } from '../../../../core/models/medicine.model';
 import { Appointment } from '../../../../core/models/appointment.model';
 import { PrescriptionTemplate, Prescription, PrescriptionMedicine } from '../../../../core/models/prescription.model';
-import { Consultation } from '../../../../core/models/consultation.model';
+import { Consultation, Icd10Code } from '../../../../core/models/consultation.model';
 import { ConsultationStore } from '../../store/consultation.store';
 import { hospitalCodeFrom } from '../../../../core/utils/route.util';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
@@ -72,6 +74,12 @@ export class ConsultationWorkspace implements OnInit {
   medicineSuggestions = new Map<number, Medicine[]>();
   medicineSearchTerms = new Map<number, string>();
 
+  icd10Query = '';
+  icd10Suggestions: Icd10Code[] = [];
+  icd10Searching = false;
+  showIcd10Dropdown = false;
+  private icd10Search$ = new Subject<string>();
+
   prescriptionTemplates: PrescriptionTemplate[] = [];
   showTemplateDropdown = false;
 
@@ -86,9 +94,33 @@ export class ConsultationWorkspace implements OnInit {
         chiefComplaint: [''],
         vitals: this.fb.group({ bp: [''], temp: [''], pulse: [''], weight: [''] }),
         diagnosis: [''],
+        diagnosisCode: [''],
       }),
       medicines: this.fb.array([]),
     });
+
+    this.icd10Search$
+      .pipe(
+        debounceTime(250),
+        distinctUntilChanged(),
+        switchMap((term) => {
+          const q = term.trim();
+          if (q.length < 2) {
+            return of({ success: true, data: [] as Icd10Code[] });
+          }
+          this.icd10Searching = true;
+          return this.consultationService.searchIcd10(q).pipe(
+            catchError(() => of({ success: true, data: [] as Icd10Code[] })),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((res) => {
+        this.icd10Suggestions = res.data ?? [];
+        this.icd10Searching = false;
+        this.showIcd10Dropdown = true;
+        this.cdr.markForCheck();
+      });
   }
 
   ngOnInit(): void {
@@ -228,7 +260,11 @@ export class ConsultationWorkspace implements OnInit {
     notesGroup.patchValue({
       chiefComplaint: consultation.chiefComplaints || '',
       diagnosis: consultation.diagnosis || '',
+      diagnosisCode: consultation.diagnosisCode || '',
     });
+    this.icd10Query = consultation.diagnosisCode
+      ? `${consultation.diagnosisCode} — ${consultation.diagnosis || ''}`
+      : '';
     if (consultation.vitals) {
       notesGroup.get('vitals')?.patchValue({
         bp: consultation.vitals.bp || '',
@@ -296,6 +332,9 @@ export class ConsultationWorkspace implements OnInit {
     this.appointmentSuggestions = [];
     this.appointmentSearchTerm = '';
     this.consultationForm.reset();
+    this.icd10Query = '';
+    this.icd10Suggestions = [];
+    this.showIcd10Dropdown = false;
     this.existingConsultationId = null;
     this.existingPrescriptionId = null;
     while (this.medicines.length) {
@@ -316,6 +355,9 @@ export class ConsultationWorkspace implements OnInit {
     this.existingPrescriptionId = null;
     this.showQueue = true;
     this.consultationForm.reset();
+    this.icd10Query = '';
+    this.icd10Suggestions = [];
+    this.showIcd10Dropdown = false;
     while (this.medicines.length) {
       this.medicines.removeAt(0);
     }
@@ -389,6 +431,34 @@ export class ConsultationWorkspace implements OnInit {
     return this.medicineSuggestions.get(index) ?? [];
   }
 
+  /** Typing in the code search invalidates a previously picked code until a suggestion is chosen again. */
+  onIcd10Query(term: string): void {
+    this.icd10Query = term;
+    (this.consultationForm.get('notes') as FormGroup).patchValue({ diagnosisCode: '' });
+    this.icd10Suggestions = [];
+    this.showIcd10Dropdown = term.trim().length >= 2;
+    this.icd10Search$.next(term);
+  }
+
+  focusIcd10(): void {
+    if (this.icd10Query.trim().length >= 2) {
+      this.icd10Search$.next(this.icd10Query);
+      this.showIcd10Dropdown = true;
+    }
+  }
+
+  selectIcd10(item: Icd10Code): void {
+    const notesGroup = this.consultationForm.get('notes') as FormGroup;
+    notesGroup.patchValue({ diagnosisCode: item.code, diagnosis: item.description });
+    this.icd10Query = `${item.code} — ${item.description}`;
+    this.icd10Suggestions = [];
+    this.showIcd10Dropdown = false;
+  }
+
+  hideIcd10Suggestions(): void {
+    setTimeout(() => (this.showIcd10Dropdown = false), 200);
+  }
+
   calculateTotal(frequency: string, duration: number): string {
     if (!frequency || !duration) return '0 Tabs';
     let timesPerDay: number;
@@ -416,7 +486,8 @@ export class ConsultationWorkspace implements OnInit {
   applyTemplate(template: PrescriptionTemplate): void {
     const notesGroup = this.consultationForm.get('notes') as FormGroup;
     if (template.diagnosis) {
-      notesGroup.patchValue({ diagnosis: template.diagnosis });
+      notesGroup.patchValue({ diagnosis: template.diagnosis, diagnosisCode: '' });
+      this.icd10Query = '';
     }
     this.medicines.clear();
     this.medicineSuggestions.clear();
@@ -496,6 +567,7 @@ export class ConsultationWorkspace implements OnInit {
       chiefComplaints: formVal.notes?.chiefComplaint || '',
       examinationFindings: '',
       diagnosis: formVal.notes?.diagnosis || '',
+      diagnosisCode: formVal.notes?.diagnosisCode || undefined,
       clinicalNotes: '',
       vitals: {
         bp: formVal.notes?.vitals?.bp || undefined,
@@ -562,6 +634,9 @@ export class ConsultationWorkspace implements OnInit {
         if (presRes.success && presRes.data) {
           this.existingPrescriptionId = presRes.data.id;
           this.consultationForm.reset();
+          this.icd10Query = '';
+          this.icd10Suggestions = [];
+          this.showIcd10Dropdown = false;
           while (this.medicines.length) {
             this.medicines.removeAt(0);
           }

@@ -3,9 +3,11 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { fakeAuth } from '../../testing/role-permissions';
 import { StockService } from '../../core/services/stock.service';
+import { PrescriptionService } from '../../core/services/prescription.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import { StockLine } from '../../core/models/stock.model';
+import { Prescription } from '../../core/models/prescription.model';
 import { StockPageComponent } from './stock-page';
 
 const line = (extra: Partial<StockLine>): StockLine => ({
@@ -13,8 +15,15 @@ const line = (extra: Partial<StockLine>): StockLine => ({
   reorderLevel: 10, low: false, nearestExpiry: '2027-04-04', expiredQuantity: 0, unbatched: 0, ...extra,
 });
 
+const rx: Prescription = {
+  id: 'rx1', consultationId: 'c1', doctor: { id: 'd1', fullName: 'Dr. Rao' }, patient: { id: 'p1', fullName: 'Asha' },
+  medicines: [{ medicineName: 'Amoxicillin', dosage: '1-0-1', frequency: 'DAILY', duration: 3, durationUnit: 'DAYS' }],
+  createdAt: '2026-12-22T10:00:00Z',
+};
+
 describe('StockPageComponent', () => {
   let stock: Record<string, ReturnType<typeof vi.fn>>;
+  let prescriptions: Record<string, ReturnType<typeof vi.fn>>;
 
   function create(role: string) {
     stock = {
@@ -23,10 +32,15 @@ describe('StockPageComponent', () => {
       alerts: vi.fn().mockReturnValue(of({ low: [line({ low: true })], expiring: [], expired: [] })),
       suppliers: vi.fn().mockReturnValue(of([])),
       receive: vi.fn().mockReturnValue(of([])),
+      dispense: vi.fn().mockReturnValue(of({ id: 'b1', billNumber: 'BILL-20261222-001', totalAmountInPaisa: 3000, paymentStatus: 'UNPAID' })),
+    };
+    prescriptions = {
+      getPrescriptions: vi.fn().mockReturnValue(of({ success: true, data: { content: [rx], pageNumber: 0, pageSize: 20, totalElements: 1, totalPages: 1, last: true } })),
     };
     TestBed.configureTestingModule({
       providers: [
         { provide: StockService, useValue: stock },
+        { provide: PrescriptionService, useValue: prescriptions },
         { provide: AuthService, useValue: fakeAuth(role) },
         { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
       ],
@@ -80,5 +94,23 @@ describe('StockPageComponent', () => {
     expect(create('NURSE').canManage).toBe(false);
     TestBed.resetTestingModule();
     expect(create('PHARMACIST').canManage).toBe(true);
+  });
+
+  it('offers dispensing to a pharmacist and sends the chosen prescription', () => {
+    const c = create('PHARMACIST');
+    expect(c.visibleTabs.map((t) => t.value)).toContain('dispense');
+    c.go('dispense');
+    expect(prescriptions['getPrescriptions']).toHaveBeenCalledWith(0, 20, '');
+    c.rxQuery = 'Asha';
+    c.searchPrescriptions();
+    expect(prescriptions['getPrescriptions']).toHaveBeenLastCalledWith(0, 20, 'Asha');
+    c.dispense(rx);
+    expect(stock['dispense']).toHaveBeenCalledWith('rx1');
+    expect(c.dispensed['rx1'].billNumber).toBe('BILL-20261222-001');
+  });
+
+  it('does not offer dispensing to a nurse who cannot issue stock', () => {
+    const c = create('NURSE');
+    expect(c.visibleTabs.map((t) => t.value)).not.toContain('dispense');
   });
 });

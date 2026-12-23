@@ -40,7 +40,7 @@ describe('ConsultationWorkspace', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: vi.fn().mockReturnValue(null) }, pathFromRoot: [{ paramMap: { get: (k: string) => (k === 'hospitalCode' ? 'sai-clinic' : null) } }] } } },
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: DrugSafetyService, useValue: drugSafety },
-        { provide: ConsultationService, useValue: { createConsultation: vi.fn().mockReturnValue(of({ success: true, data: { id: 'c1' } })), updateConsultation: vi.fn().mockReturnValue(of({ success: true, data: { id: 'c1' } })), getByAppointment: vi.fn().mockReturnValue(of({ success: false })) } },
+        { provide: ConsultationService, useValue: { createConsultation: vi.fn().mockReturnValue(of({ success: true, data: { id: 'c1' } })), updateConsultation: vi.fn().mockReturnValue(of({ success: true, data: { id: 'c1' } })), getByAppointment: vi.fn().mockReturnValue(of({ success: false })), searchIcd10: vi.fn().mockReturnValue(of({ success: true, data: [] })) } },
         { provide: AppointmentService, useValue: { getAppointmentById: vi.fn().mockReturnValue(of({ success: true, data: mockAppointment })), getAppointments: vi.fn().mockReturnValue(of({ success: true, data: { content: [], totalElements: 0 } })) } },
         { provide: MedicineService, useValue: { searchMedicines: vi.fn().mockReturnValue(of({ success: true, data: [] })) } },
         { provide: PrescriptionService, useValue: { getTemplates: vi.fn().mockReturnValue(of({ success: true, data: [] })), createPrescription: vi.fn().mockReturnValue(of({ success: true, data: { id: 'pr1' } })), updatePrescription: vi.fn().mockReturnValue(of({ success: true, data: { id: 'pr1' } })), getByAppointment: vi.fn().mockReturnValue(of({ success: false })) } },
@@ -103,6 +103,31 @@ describe('ConsultationWorkspace', () => {
     component.medicines.at(0).patchValue({ name: 'Paracetamol', frequency: '1-0-1', duration: 3 });
     component.finishAndPrint();
     expect(component.isSubmitting).toBe(false);
+  });
+
+  it('selects an ICD-10 code and copies its description into the diagnosis', () => {
+    component.selectIcd10({ code: 'E11.65', description: 'Type 2 diabetes mellitus with hyperglycemia' });
+    expect(component.consultationForm.get('notes.diagnosisCode')?.value).toBe('E11.65');
+    expect(component.consultationForm.get('notes.diagnosis')?.value)
+      .toBe('Type 2 diabetes mellitus with hyperglycemia');
+    expect(component.icd10Query).toContain('E11.65');
+    expect(component.showIcd10Dropdown).toBe(false);
+  });
+
+  it('sends the picked ICD-10 code with the consultation', () => {
+    component.selectedAppointment = mockAppointment;
+    component.addMedicine();
+    component.medicines.at(0).patchValue({ name: 'Metformin', frequency: '1-0-1', duration: 30 });
+    component.selectIcd10({ code: 'E11.65', description: 'Type 2 diabetes mellitus with hyperglycemia' });
+    component.finishAndPrint();
+
+    const consultations = TestBed.inject(ConsultationService) as unknown as {
+      createConsultation: ReturnType<typeof vi.fn>;
+    };
+    expect(consultations.createConsultation).toHaveBeenCalledWith(expect.objectContaining({
+      diagnosisCode: 'E11.65',
+      diagnosis: 'Type 2 diabetes mellitus with hyperglycemia',
+    }));
   });
 
   describe('prescribing from the catalog', () => {

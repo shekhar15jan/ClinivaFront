@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../models/common.model';
-import { Consultation, CreateConsultationRequest, Vitals } from '../models/consultation.model';
+import { Consultation, CreateConsultationRequest, Icd10Code, Vitals } from '../models/consultation.model';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -36,5 +36,11 @@ export class ConsultationService {
 
   recordVitals(id: string, vitals: Vitals): Observable<ApiResponse<Consultation>> {
     return this.http.put<ApiResponse<Consultation>>(`${this.baseUrl}/${id}`, { vitals });
+  }
+
+  searchIcd10(query: string, limit = 20): Observable<ApiResponse<Icd10Code[]>> {
+    return this.http.get<ApiResponse<Icd10Code[]>>(`${environment.apiUrl}/hms/icd10/search`, {
+      params: { q: query, limit },
+    });
   }
 }

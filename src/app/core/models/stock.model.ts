@@ -89,6 +89,13 @@ export interface ReceiptLine {
   mrpInPaisa?: number | null;
 }
 
+export interface DispensedBill {
+  id: string;
+  billNumber: string;
+  totalAmountInPaisa: number;
+  paymentStatus: string;
+}
+
 export interface IssueView {
   chargeId: string;
   medicineId: string;

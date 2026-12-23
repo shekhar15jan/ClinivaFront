@@ -58,7 +58,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     steps: [
       'Open Appointments and find the patient in the day list.',
       'Press Start consultation. It only appears once the front desk has approved the visit.',
-      'Write the complaint and the diagnosis, and add the vitals you took.',
+      'Write the complaint and the diagnosis, and add the vitals you took. Search ICD-10 by code or description to code the diagnosis.',
       'Add medicines by picking them from the clinic list, and set the days for each.',
       'Press Finish and Print. The note and the prescription are saved together.',
     ],
@@ -88,11 +88,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
   },
   {
     id: 'medicine-stock', title: 'Manage medicine stock', icon: 'inventory_2', roles: ['PHARMACIST', ...ADMINS],
-    summary: 'Receive stock in batches and watch expiry.',
+    summary: 'Receive stock in batches, watch expiry and dispense prescriptions.',
     steps: [
       'Add the medicine under Pharmacy with its name and price first.',
       'Open Stock, then Receive. Choose the supplier, type the invoice number, and fill batch, expiry, quantity and cost for each line.',
       'Press Receive stock.',
+      'Open Dispense, find the prescription and press Dispense. The medicines come off the shelf and the bill is generated.',
       'Open the Alerts tab to see medicines to reorder and batches expiring in 60 days.',
     ],
     tip: 'Medicines are used earliest expiry first, and expired stock is never issued.',

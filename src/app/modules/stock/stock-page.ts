@@ -2,13 +2,15 @@ import { Component, OnInit, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { StockService } from '../../core/services/stock.service';
+import { PrescriptionService } from '../../core/services/prescription.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { Alerts, MOVEMENT_LABEL, MedicineStock, MovementKind, StockLine, Supplier } from '../../core/models/stock.model';
+import { Alerts, DispensedBill, MOVEMENT_LABEL, MedicineStock, MovementKind, StockLine, Supplier } from '../../core/models/stock.model';
+import { Prescription } from '../../core/models/prescription.model';
 import { formatMoney, toMinor } from '../../core/utils/money';
 import { CurrencySymbolPipe } from '../../shared/pipes/money.pipe';
 
-type Tab = 'stock' | 'alerts' | 'receive';
+type Tab = 'stock' | 'alerts' | 'receive' | 'dispense';
 
 interface DraftLine {
   medicineId: string;
@@ -33,13 +35,11 @@ interface DraftLine {
       <p class="text-sm text-slate-600 mt-1 mb-3">Batches are used earliest expiry first; expired stock is never issued.</p>
 
       <div class="grid grid-cols-3 gap-1 mb-3 bg-surface-container-high rounded-xl p-1 max-w-md" role="tablist">
-        @for (t of tabs; track t.value) {
-          @if (t.value !== 'receive' || canManage) {
-            <button type="button" role="tab" [attr.aria-selected]="tab === t.value" (click)="go(t.value)" [id]="'stock-tab-' + t.value"
-              class="min-h-touch rounded-lg text-sm font-semibold" [class]="tab === t.value ? 'bg-white shadow text-primary' : 'text-slate-700'">
-              {{ t.label }}@if (t.value === 'alerts' && alertCount) { <span class="ml-1 px-1.5 rounded-full bg-red-600 text-white text-xs">{{ alertCount }}</span> }
-            </button>
-          }
+        @for (t of visibleTabs; track t.value) {
+          <button type="button" role="tab" [attr.aria-selected]="tab === t.value" (click)="go(t.value)" [id]="'stock-tab-' + t.value"
+            class="min-h-touch rounded-lg text-sm font-semibold" [class]="tab === t.value ? 'bg-white shadow text-primary' : 'text-slate-700'">
+            {{ t.label }}@if (t.value === 'alerts' && alertCount) { <span class="ml-1 px-1.5 rounded-full bg-red-600 text-white text-xs">{{ alertCount }}</span> }
+          </button>
         }
       </div>
 
@@ -149,6 +149,36 @@ interface DraftLine {
         </div>
       }
 
+      @if (tab === 'dispense') {
+        <div class="space-y-3" id="dispense-panel">
+          <div class="flex gap-2 flex-wrap">
+            <input id="dispense-search" [(ngModel)]="rxQuery" (keyup.enter)="searchPrescriptions()" aria-label="Search prescriptions"
+              placeholder="Search patient or doctor" maxlength="80" class="flex-1 min-w-[200px] border border-outline-variant rounded-lg p-2.5 text-sm" />
+            <button type="button" id="dispense-search-button" (click)="searchPrescriptions()"
+              class="px-4 min-h-touch rounded-lg border border-outline-variant text-sm font-medium">Search</button>
+          </div>
+          @if (rxLoading) { <p class="text-sm text-slate-600">Loading prescriptions...</p> }
+          @if (!rxLoading && prescriptions.length === 0) { <p class="text-sm text-slate-600">No prescriptions found.</p> }
+          @for (p of prescriptions; track p.id) {
+            <div class="bg-white rounded-xl border border-outline-variant p-3 flex flex-wrap justify-between items-center gap-3" [attr.data-prescription]="p.id">
+              <div>
+                <p class="font-semibold">{{ p.patient.fullName || 'Patient' }}</p>
+                <p class="text-xs text-slate-600">{{ p.createdAt | date: 'd MMM y, h:mm a' }}{{ p.doctor.fullName ? ' · ' + p.doctor.fullName : '' }}</p>
+                <p class="text-sm mt-1">{{ medicineSummary(p) }}</p>
+              </div>
+              @if (dispensed[p.id]; as bill) {
+                <p class="text-sm text-emerald-700 font-medium">Dispensed · {{ bill.billNumber }} · {{ money(bill.totalAmountInPaisa) }}</p>
+              } @else {
+                <button type="button" (click)="dispense(p)" [disabled]="dispensingId === p.id"
+                  class="px-4 min-h-touch rounded-lg bg-primary text-white text-sm font-semibold disabled:opacity-50">
+                  {{ dispensingId === p.id ? 'Dispensing...' : 'Dispense' }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
       @if (tab === 'receive') {
         <div class="bg-white rounded-xl border border-outline-variant p-3 space-y-3" id="receive-form">
           <div class="flex gap-2 flex-wrap items-end">
@@ -192,6 +222,7 @@ interface DraftLine {
 })
 export class StockPageComponent implements OnInit {
   private stock = inject(StockService);
+  private prescriptionService = inject(PrescriptionService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
 
@@ -199,6 +230,7 @@ export class StockPageComponent implements OnInit {
     { value: 'stock', label: 'Stock' },
     { value: 'alerts', label: 'Alerts' },
     { value: 'receive', label: 'Receive' },
+    { value: 'dispense', label: 'Dispense' },
   ];
 
   tab: Tab = 'stock';
@@ -223,9 +255,23 @@ export class StockPageComponent implements OnInit {
   invoice = '';
   draft: DraftLine[] = [];
   busy = false;
+  prescriptions: Prescription[] = [];
+  rxQuery = '';
+  rxLoading = false;
+  dispensingId = '';
+  dispensed: Record<string, DispensedBill> = {};
+  private rxLoaded = false;
 
   get canManage(): boolean {
     return this.auth.can('MEDICINE_MANAGE');
+  }
+
+  get canDispense(): boolean {
+    return this.auth.can('STOCK_ISSUE');
+  }
+
+  get visibleTabs(): { value: Tab; label: string }[] {
+    return this.tabs.filter((t) => (t.value !== 'receive' || this.canManage) && (t.value !== 'dispense' || this.canDispense));
   }
 
   get alertCount(): number {
@@ -279,6 +325,44 @@ export class StockPageComponent implements OnInit {
       if (this.suppliers.length === 0) this.stock.suppliers().subscribe({ next: (s) => (this.suppliers = s) });
     }
     if (tab === 'alerts') this.stock.alerts().subscribe({ next: (a) => (this.alerts = a) });
+    if (tab === 'dispense' && !this.rxLoaded) this.searchPrescriptions();
+  }
+
+  searchPrescriptions(): void {
+    this.rxLoading = true;
+    this.prescriptionService.getPrescriptions(0, 20, this.rxQuery).subscribe({
+      next: (res) => {
+        this.prescriptions = res.data?.content ?? [];
+        this.rxLoaded = true;
+        this.rxLoading = false;
+      },
+      error: (err) => {
+        this.rxLoading = false;
+        this.toast.error(err?.error?.message || 'Prescriptions could not be loaded.');
+      },
+    });
+  }
+
+  dispense(p: Prescription): void {
+    if (this.dispensingId) return;
+    this.dispensingId = p.id;
+    this.stock.dispense(p.id).subscribe({
+      next: (bill) => {
+        this.dispensingId = '';
+        this.dispensed = { ...this.dispensed, [p.id]: bill };
+        this.toast.success(`Dispensed. Bill ${bill.billNumber} generated.`);
+        this.load();
+        this.stock.alerts().subscribe({ next: (a) => (this.alerts = a) });
+      },
+      error: (err) => {
+        this.dispensingId = '';
+        this.toast.error(err?.error?.message || 'The prescription was not dispensed.');
+      },
+    });
+  }
+
+  medicineSummary(p: Prescription): string {
+    return (p.medicines ?? []).map((m) => m.medicineName).join(', ') || 'No medicines';
   }
 
   open(l: StockLine): void {

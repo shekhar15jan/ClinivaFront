@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { ApiResponse } from '../models/common.model';
-import { Alerts, IssueView, MedicineStock, ReceiptLine, StockLine, StockPage, Supplier } from '../models/stock.model';
+import { Alerts, DispensedBill, IssueView, MedicineStock, ReceiptLine, StockLine, StockPage, Supplier } from '../models/stock.model';
 import { environment } from '../../../environments/environment';
 
 /** The pharmacy's stock: what is on the shelf, receiving, counting, and issuing to inpatients. */
@@ -73,5 +73,10 @@ export class StockService {
     return this.http
       .post<ApiResponse<IssueView[]>>(`${this.api}/returns`, { admissionId, chargeId, quantity })
       .pipe(map((r) => r.data ?? []));
+  }
+
+  /** Dispenses a prescription from stock and raises its bill. */
+  dispense(prescriptionId: string): Observable<DispensedBill> {
+    return this.http.post<ApiResponse<DispensedBill>>(`${this.api}/dispense/${prescriptionId}`, {}).pipe(map((r) => r.data));
   }
 }

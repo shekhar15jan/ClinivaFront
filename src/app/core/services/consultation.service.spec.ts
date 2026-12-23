@@ -100,6 +100,25 @@ describe('ConsultationService', () => {
     });
   });
 
+  describe('searchIcd10', () => {
+    it('should GET ICD-10 suggestions with the query and limit', () => {
+      service.searchIcd10('diabetes', 5).subscribe((res) => {
+        expect(res.data[0].code).toBe('E11.65');
+      });
+
+      const req = httpMock.expectOne(
+        (r) => r.url === `${environment.apiUrl}/hms/icd10/search`,
+      );
+      expect(req.request.method).toBe('GET');
+      expect(req.request.params.get('q')).toBe('diabetes');
+      expect(req.request.params.get('limit')).toBe('5');
+      req.flush({
+        success: true,
+        data: [{ code: 'E11.65', description: 'Type 2 diabetes mellitus with hyperglycemia' }],
+      } as ApiResponse<unknown>);
+    });
+  });
+
   describe('recordVitals', () => {
     it('should PUT vitals for appointment', () => {
       const vitals: Vitals = { bp: '120/80', temperature: '98.6' };

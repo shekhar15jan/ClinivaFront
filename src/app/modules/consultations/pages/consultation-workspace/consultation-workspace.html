@@ -237,8 +237,39 @@
               formControlName="diagnosis"
               type="text"
               class="w-full border border-outline-variant rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-medical-blue/20 focus:border-medical-blue text-sm"
-              placeholder="Search ICD-10 or type..."
+              placeholder="Type the diagnosis, or pick an ICD-10 code below"
             />
+            <div class="relative mt-2">
+              <label for="diagnosisCodeSearch" class="block text-xs font-medium text-outline mb-1">ICD-10 code (optional)</label>
+              <input
+                id="diagnosisCodeSearch"
+                type="text"
+                [value]="icd10Query"
+                (input)="onIcd10Query($any($event.target).value)"
+                (focus)="focusIcd10()"
+                (blur)="hideIcd10Suggestions()"
+                autocomplete="off"
+                class="w-full border border-outline-variant rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-medical-blue/20 focus:border-medical-blue"
+                placeholder="Search by code or description, e.g. E11.65 or diabetes"
+              />
+              @if (showIcd10Dropdown && icd10Suggestions.length > 0) {
+                <div class="absolute z-30 top-full left-0 right-0 mt-1 bg-white border border-outline-variant rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                  @for (item of icd10Suggestions; track item.code) {
+                    <button
+                      type="button"
+                      (mousedown)="selectIcd10(item)"
+                      class="w-full text-left px-3 py-2 text-sm hover:bg-surface-container-high transition-colors border-b border-outline-variant/30 last:border-b-0"
+                    >
+                      <span class="font-mono font-semibold text-medical-blue">{{ item.code }}</span>
+                      <span class="text-on-surface ml-2">{{ item.description }}</span>
+                    </button>
+                  }
+                </div>
+              }
+              @if (showIcd10Dropdown && !icd10Searching && icd10Query.trim().length >= 2 && icd10Suggestions.length === 0) {
+                <p class="text-xs text-outline mt-1">No billable ICD-10-CM code matches that search.</p>
+              }
+            </div>
           </div>
         </div>
       </div>
