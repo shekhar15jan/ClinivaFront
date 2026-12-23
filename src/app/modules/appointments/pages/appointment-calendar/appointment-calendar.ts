@@ -1,11 +1,11 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { AppointmentService } from '../../../../core/services/appointment.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../shared/components/toast/toast.service';
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { Appointment } from '../../../../core/models/appointment.model';
-import { hospitalCodeFrom } from '../../../../core/utils/route.util';
 
 /** A local calendar day as YYYY-MM-DD (toISOString would give the UTC day, which can be yesterday or tomorrow). */
 export function localDay(date: Date): string {
@@ -26,13 +26,11 @@ export const hm = (time: string): string => (time ?? '').slice(0, 5);
   selector: 'app-appointment-calendar',
   templateUrl: './appointment-calendar.html',
   styleUrl: './appointment-calendar.scss',
-  imports: [RouterLink, ConfirmDialogComponent],
+  imports: [RouterLink, FormsModule, ConfirmDialogComponent],
 })
 export class AppointmentCalendar implements OnInit {
   private appointmentService = inject(AppointmentService);
   private auth = inject(AuthService);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
   private toastService = inject(ToastService);
 
   selectedDay = localDay(new Date());
@@ -41,6 +39,13 @@ export class AppointmentCalendar implements OnInit {
   loadError = '';
   toCancel: Appointment | null = null;
   busyId: string | null = null;
+  readonly hm = hm;
+  /** The appointment being moved, and the new day, time, reason and error for the move panel. */
+  rescheduling: Appointment | null = null;
+  reschedDate = '';
+  reschedTime = '';
+  reschedReason = '';
+  reschedError = '';
 
   ngOnInit(): void {
     this.loadData();
@@ -126,26 +131,53 @@ export class AppointmentCalendar implements OnInit {
     this.act(appointment, this.appointmentService.cancelAppointment(appointment.id), 'Appointment cancelled', 'The appointment could not be cancelled.');
   }
 
-  /** Frees the slot, then opens the booking screen with the doctor and patient already chosen. */
+  /** Opens the move panel for this appointment, with its current day and time filled in. */
   reschedule(appointment: Appointment): void {
+    this.rescheduling = appointment;
+    this.reschedDate = appointment.appointmentDate;
+    this.reschedTime = hm(appointment.appointmentTime);
+    this.reschedReason = '';
+    this.reschedError = '';
+  }
+
+  /** "Patient X with Dr Y" for the move panel. */
+  get reschedWho(): string {
+    const a = this.rescheduling;
+    return `${a?.patient?.fullName ?? 'Patient'} with ${a?.doctor?.fullName ?? 'the doctor'}`;
+  }
+
+  closeReschedule(): void {
+    this.rescheduling = null;
+  }
+
+  /** Moves the appointment in place (history kept, patient told by the server); the slot is checked like a booking. */
+  saveReschedule(): void {
+    const appointment = this.rescheduling;
+    if (!appointment) return;
+    if (!this.reschedDate || !this.reschedTime) {
+      this.reschedError = 'Choose a new date and time.';
+      return;
+    }
+    this.reschedError = '';
     this.busyId = appointment.id;
-    this.appointmentService.cancelAppointment(appointment.id).subscribe({
-      next: () => {
-        this.busyId = null;
-        this.toastService.success('Pick a new time for this patient');
-        this.router.navigate(['/', hospitalCodeFrom(this.route), 'appointments', 'book'], {
-          queryParams: {
-            doctorId: appointment.doctor?.id,
-            patientId: appointment.patient?.id,
-            rescheduleFrom: appointment.id,
-          },
-        });
-      },
-      error: (err) => {
-        this.busyId = null;
-        this.toastService.error(err?.error?.message || 'The appointment could not be rescheduled.');
-      },
-    });
+    this.appointmentService
+      .rescheduleAppointment(appointment.id, {
+        appointmentDate: this.reschedDate,
+        appointmentTime: `${this.reschedTime}:00`,
+        reason: this.reschedReason.trim() || undefined,
+      })
+      .subscribe({
+        next: () => {
+          this.busyId = null;
+          this.rescheduling = null;
+          this.toastService.success('Appointment moved. The patient has been told by email.');
+          this.loadData();
+        },
+        error: (err) => {
+          this.busyId = null;
+          this.reschedError = err?.error?.message || 'The appointment could not be moved.';
+        },
+      });
   }
 
   private act(appointment: Appointment, request: ReturnType<AppointmentService['approveAppointment']>, done: string, failed: string): void {

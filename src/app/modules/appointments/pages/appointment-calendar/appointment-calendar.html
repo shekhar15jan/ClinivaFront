@@ -105,3 +105,34 @@
   (confirmed)="cancel()"
   (cancelled)="toCancel = null"
 />
+
+@if (rescheduling) {
+  <div class="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="reschedule-title">
+    <div class="w-full max-w-md bg-white rounded-2xl p-5 shadow-xl">
+      <h2 id="reschedule-title" class="text-lg font-semibold text-on-surface">Move appointment</h2>
+      <p class="text-sm text-on-surface-variant mt-1">
+        {{ reschedWho }}.
+        Currently {{ rescheduling.appointmentDate }} at {{ hm(rescheduling.appointmentTime) }}.
+        The old time is kept in the history, and the patient is emailed the new time.
+      </p>
+      <div class="grid grid-cols-2 gap-3 mt-4">
+        <label class="text-sm font-medium text-on-surface">New date
+          <input id="resched-date" type="date" [(ngModel)]="reschedDate" class="mt-1 w-full border border-outline-variant rounded-lg px-3 py-2" />
+        </label>
+        <label class="text-sm font-medium text-on-surface">New time
+          <input id="resched-time" type="time" [(ngModel)]="reschedTime" class="mt-1 w-full border border-outline-variant rounded-lg px-3 py-2" />
+        </label>
+      </div>
+      <label class="block text-sm font-medium text-on-surface mt-3">Reason (optional)
+        <input id="resched-reason" type="text" maxlength="500" [(ngModel)]="reschedReason" class="mt-1 w-full border border-outline-variant rounded-lg px-3 py-2" />
+      </label>
+      @if (reschedError) {
+        <p id="resched-error" role="alert" class="mt-3 text-sm text-status-red">{{ reschedError }}</p>
+      }
+      <div class="flex justify-end gap-2 mt-5">
+        <button type="button" id="resched-cancel" (click)="closeReschedule()" class="px-4 py-2 text-sm font-medium text-on-surface-variant border border-outline-variant rounded-lg">Keep it where it is</button>
+        <button type="button" id="resched-save" (click)="saveReschedule()" [disabled]="busyId === rescheduling.id" class="px-4 py-2 text-sm font-medium text-white bg-medical-blue rounded-lg disabled:opacity-50">Move appointment</button>
+      </div>
+    </div>
+  </div>
+}

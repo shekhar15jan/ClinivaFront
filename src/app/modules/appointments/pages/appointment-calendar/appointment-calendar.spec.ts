@@ -52,6 +52,7 @@ describe('AppointmentCalendar', () => {
       approveAppointment: vi.fn().mockReturnValue(of({ success: true })),
       rejectAppointment: vi.fn().mockReturnValue(of({ success: true })),
       cancelAppointment: vi.fn().mockReturnValue(of({ success: true })),
+      rescheduleAppointment: vi.fn().mockReturnValue(of({ success: true })),
     };
     toast = { success: vi.fn(), error: vi.fn() };
     router = { navigate: vi.fn() };
@@ -157,24 +158,69 @@ describe('AppointmentCalendar', () => {
     });
   });
 
-  describe('rescheduling', () => {
-    it('frees the slot and opens the booking screen inside the clinic with the doctor and patient chosen', () => {
+  describe('moving an appointment in place', () => {
+    it('opens the move panel with the current day and time filled in', () => {
       const component = create();
       component.reschedule(appointment('b', '11:00:00'));
-      expect(service['cancelAppointment']).toHaveBeenCalledWith('b');
-      // A bare 'book' was read as a clinic called "book" and sent the user to the sign-in page.
-      expect(router.navigate).toHaveBeenCalledWith(['/', 'sai-clinic', 'appointments', 'book'], {
-        queryParams: { doctorId: 'd1', patientId: 'p-b', rescheduleFrom: 'b' },
-      });
+      expect(component.rescheduling?.id).toBe('b');
+      expect(component.reschedDate).toBe('2026-09-21');
+      expect(component.reschedTime).toBe('11:00');
+      // Nothing is moved or cancelled until the user saves.
+      expect(service['rescheduleAppointment']).not.toHaveBeenCalled();
+      expect(service['cancelAppointment']).not.toHaveBeenCalled();
     });
 
-    it('stays on the calendar and explains when the slot cannot be freed', () => {
+    it('sends the new slot to the reschedule endpoint, keeps the appointment, and reloads', () => {
       const component = create();
-      service['cancelAppointment'].mockReturnValue(throwError(() => ({ error: { message: 'Already completed' } })));
       component.reschedule(appointment('b', '11:00:00'));
-      expect(toast.error).toHaveBeenCalledWith('Already completed');
-      expect(router.navigate).not.toHaveBeenCalled();
+      component.reschedDate = '2026-09-22';
+      component.reschedTime = '14:30';
+      component.reschedReason = '  Patient asked  ';
+      service['getAppointments'].mockClear();
+
+      component.saveReschedule();
+
+      expect(service['rescheduleAppointment']).toHaveBeenCalledWith('b', {
+        appointmentDate: '2026-09-22',
+        appointmentTime: '14:30:00',
+        reason: 'Patient asked',
+      });
+      expect(service['cancelAppointment']).not.toHaveBeenCalled();
+      expect(component.rescheduling).toBeNull();
+      expect(toast.success).toHaveBeenCalled();
+      expect(service['getAppointments']).toHaveBeenCalled();
+    });
+
+    it('shows the server message and keeps the panel open when the slot is refused', () => {
+      const component = create();
+      service['rescheduleAppointment'].mockReturnValue(throwError(() => ({ error: { message: 'Doctor is not available on SUNDAY at 14:30' } })));
+      component.reschedule(appointment('b', '11:00:00'));
+      component.reschedDate = '2026-09-27';
+      component.reschedTime = '14:30';
+
+      component.saveReschedule();
+
+      expect(component.reschedError).toBe('Doctor is not available on SUNDAY at 14:30');
+      expect(component.rescheduling?.id).toBe('b');
       expect(component.busyId).toBeNull();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('asks for a date and time before calling the server', () => {
+      const component = create();
+      component.reschedule(appointment('b', '11:00:00'));
+      component.reschedTime = '';
+      component.saveReschedule();
+      expect(component.reschedError).toBe('Choose a new date and time.');
+      expect(service['rescheduleAppointment']).not.toHaveBeenCalled();
+    });
+
+    it('closes without moving anything', () => {
+      const component = create();
+      component.reschedule(appointment('b', '11:00:00'));
+      component.closeReschedule();
+      expect(component.rescheduling).toBeNull();
+      expect(service['rescheduleAppointment']).not.toHaveBeenCalled();
     });
   });
 

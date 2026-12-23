@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { Appointment, CreateAppointmentRequest, UpdateAppointmentRequest } from '../models/appointment.model';
+import { Appointment, CreateAppointmentRequest, RescheduleAppointmentRequest, UpdateAppointmentRequest } from '../models/appointment.model';
 import { ApiResponse, PagedResponse, RawPagedResponse } from '../models/common.model';
 import { environment } from '../../../environments/environment';
 
@@ -56,6 +56,11 @@ export class AppointmentService {
 
   approveAppointment(id: string): Observable<ApiResponse<Appointment>> {
     return this.http.put<ApiResponse<Appointment>>(`${this.apiUrl}/${id}/approve`, {});
+  }
+
+  /** Moves a pending or approved appointment to another slot; the server checks the slot like a booking. */
+  rescheduleAppointment(id: string, request: RescheduleAppointmentRequest): Observable<ApiResponse<Appointment>> {
+    return this.http.post<ApiResponse<Appointment>>(`${this.apiUrl}/${id}/reschedule`, request);
   }
 
   cancelAppointment(id: string): Observable<ApiResponse<Appointment>> {

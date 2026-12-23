@@ -33,6 +33,13 @@ export interface CreateAppointmentRequest {
   reason?: string;
 }
 
+/** Moves an appointment to another slot of its doctor; the old slot is kept in the history. */
+export interface RescheduleAppointmentRequest {
+  appointmentDate: string;
+  appointmentTime: string;
+  reason?: string;
+}
+
 export interface UpdateAppointmentRequest {
   appointmentDate?: string;
   appointmentTime?: string;
