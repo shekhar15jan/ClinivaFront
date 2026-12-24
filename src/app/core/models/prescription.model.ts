@@ -24,6 +24,19 @@ export interface Prescription {
   notes?: string;
   createdAt: string;
   updatedAt?: string;
+  /** Serious drug warnings the doctor acknowledged with a reason when saving (empty when there were none). */
+  safetyOverrides?: PrescriptionSafetyOverride[];
+}
+
+export interface PrescriptionSafetyOverride {
+  type: string;
+  severity: string;
+  medicine: string;
+  other?: string;
+  message: string;
+  reason: string;
+  acknowledgedBy?: string;
+  acknowledgedAt?: string;
 }
 
 export interface CreatePrescriptionRequest {

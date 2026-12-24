@@ -392,7 +392,7 @@
             <p class="text-sm font-semibold" [class.text-red-800]="safetyBlocking" [class.text-amber-900]="!safetyBlocking">
               {{ safetyBlocking ? 'Serious drug warning: this prescription is not saved yet' : 'Drug warnings' }}
             </p>
-            <p class="text-xs text-slate-700 mt-0.5">Advisory only, from a starter list a clinician has not reviewed. The decision is yours.</p>
+            <p class="text-xs text-slate-700 mt-0.5">Serious warnings must be acknowledged with a reason before saving. The list is a starter list a clinician has not reviewed, so it advises and does not replace your judgement.</p>
             <ul class="mt-1 space-y-1">
               @for (w of safetyWarnings; track $index) {
                 <li class="safety-warning text-sm text-slate-800">
