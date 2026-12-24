@@ -89,8 +89,19 @@ export class IdleSignOutService implements OnDestroy {
     return IDLE_LIMIT_MS;
   }
 
-  private signOut(): void {
+  /**
+   * The clinic code as it sits in the address the person is using (the sign-in address was typed in lower case). The
+   * resolved tenant id is upper case, so it is only the fallback when the address does not show the same clinic.
+   */
+  private clinicCodeAsTyped(): string | null {
     const code = this.tenant.tenantCode();
+    const fromAddress = (this.router.url ?? '').split(/[?#]/)[0].split('/')[1] ?? '';
+    if (code && fromAddress && fromAddress.toLowerCase() === code.toLowerCase()) return fromAddress;
+    return code;
+  }
+
+  private signOut(): void {
+    const code = this.clinicCodeAsTyped();
     this.secondsLeft.set(null);
     this.auth.logout();
     // After the sign-out: it clears the session storage, which would take the note with it.

@@ -9,23 +9,32 @@ describe('IdleSignOutService', () => {
   let clock = 0;
   let loggedIn = true;
   const auth = { isLoggedIn: () => loggedIn, logout: vi.fn() };
-  const router = { navigate: vi.fn() };
+  const router = { navigate: vi.fn(), url: '' };
 
-  function create(): IdleSignOutService {
+  function create(code = 'CITY'): IdleSignOutService {
     clock = 1_000_000;
     loggedIn = true;
     auth.logout.mockClear();
     router.navigate.mockClear();
+    router.url = '';
     try { localStorage.removeItem('cliniva.lastActivity'); } catch { /* blocked storage */ }
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: auth }, { provide: Router, useValue: router },
-      { provide: TenantContextService, useValue: { tenantCode: () => 'CITY' } }] });
+      { provide: TenantContextService, useValue: { tenantCode: () => code } }] });
     const s = TestBed.inject(IdleSignOutService);
     s.start(() => clock);
     return s;
   }
 
   afterEach(() => TestBed.inject(IdleSignOutService).ngOnDestroy());
+
+  it('keeps the clinic code as the person typed it in the address (not upper-cased)', () => {
+    const s = create('ZZQALIVE-CLIN-23DEC');
+    router.url = '/zzqalive-clin-23dec/patients?tab=all';
+    clock += IDLE_LIMIT_MS + 1000;
+    s.check();
+    expect(router.navigate).toHaveBeenCalledWith(['/zzqalive-clin-23dec/login'], { queryParams: { reason: 'idle' } });
+  });
 
   it('warns a minute before and signs out after the idle limit', () => {
     const s = create();

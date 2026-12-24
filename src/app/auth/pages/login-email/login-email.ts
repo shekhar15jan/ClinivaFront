@@ -41,6 +41,10 @@ export class LoginEmail implements OnInit {
   set passwordChanged(value: boolean) { this._passwordChanged.set(value); }
   hospitalCode = '';
 
+  /** The emailed code is the default; the password is an option beside it (the password is never kept after a try). */
+  readonly mode = signal<'code' | 'password'>('code');
+  password = '';
+
   ngOnInit(): void {
     // The sign-in page may be opened again once the clinic is looked up, which drops the address query; the idle
     // sign-out also leaves a one-time note in session storage so the notice still shows.
@@ -83,6 +87,64 @@ export class LoginEmail implements OnInit {
   goToChangePassword(): void {
     this.authService.pendingEmail = this.email || this.authService.pendingEmail;
     this.router.navigate([`/${this.hospitalCode}/change-password`]);
+  }
+
+  showPassword(): void {
+    this.mode.set('password');
+    this.errorMessage = '';
+  }
+
+  showCode(): void {
+    this.mode.set('code');
+    this.password = '';
+    this.errorMessage = '';
+  }
+
+  onSubmit(): void {
+    if (this.mode() === 'password') {
+      this.signInWithPassword();
+    } else {
+      this.sendOtp();
+    }
+  }
+
+  /** Checks the password; the server then sends the emailed code and the normal code step (and any WhatsApp step) follows. */
+  signInWithPassword(): void {
+    if (!this.email || !this.email.includes('@')) {
+      this.errorMessage = 'Please enter a valid email address.';
+      return;
+    }
+    if (!this.password) {
+      this.errorMessage = 'Please enter your password.';
+      return;
+    }
+    try {
+      sessionStorage.removeItem('cliniva.signedOutIdle');
+    } catch {
+      // Storage blocked: nothing to clear.
+    }
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.passwordChangeRequired = false;
+
+    this.authService
+      .login(this.email, this.password)
+      .subscribe({
+        next: () => {
+          this.password = '';
+          this.isLoading = false;
+          this.authService.pendingEmail = this.email;
+          this.authService.pendingTenantCode = this.hospitalCode;
+          this.authService.loginStep.set('otp');
+          this.router.navigate([`/${this.hospitalCode}/otp`]);
+        },
+        error: (err) => {
+          this.password = '';
+          this.errorMessage = err.error?.message || 'Sign-in failed. Please try again.';
+          this.passwordChangeRequired = /password change required/i.test(this.errorMessage);
+          this.isLoading = false;
+        },
+      });
   }
 
   sendOtp(): void {

@@ -1,7 +1,13 @@
 <div class="space-y-lg">
   <header>
     <h2 class="text-headline-md font-bold text-on-surface mb-xs">Welcome Back</h2>
-    <p class="text-body-md text-secondary">Enter your professional email to receive a secure access code.</p>
+    <p class="text-body-md text-secondary">
+      @if (mode() === 'password') {
+        Enter your email and password. We then send a code to your email to finish.
+      } @else {
+        Enter your professional email to receive a secure access code.
+      }
+    </p>
   </header>
 
   @if (signedOutIdle()) {
@@ -27,7 +33,22 @@
     </div>
   }
 
-  <form #loginForm="ngForm" (ngSubmit)="sendOtp()" class="space-y-lg">
+  <div class="grid grid-cols-2 gap-sm" role="group" aria-label="How to sign in">
+    <button id="mode-code" type="button" (click)="showCode()" [attr.aria-pressed]="mode() === 'code'"
+      class="min-h-[44px] rounded-lg border text-body-sm font-semibold transition-all"
+      [class.bg-primary-container]="mode() === 'code'" [class.text-primary-on-container]="mode() === 'code'" [class.border-primary]="mode() === 'code'"
+      [class.border-outline-variant]="mode() !== 'code'" [class.text-secondary]="mode() !== 'code'">
+      Emailed code
+    </button>
+    <button id="mode-password" type="button" (click)="showPassword()" [attr.aria-pressed]="mode() === 'password'"
+      class="min-h-[44px] rounded-lg border text-body-sm font-semibold transition-all"
+      [class.bg-primary-container]="mode() === 'password'" [class.text-primary-on-container]="mode() === 'password'" [class.border-primary]="mode() === 'password'"
+      [class.border-outline-variant]="mode() !== 'password'" [class.text-secondary]="mode() !== 'password'">
+      Password
+    </button>
+  </div>
+
+  <form #loginForm="ngForm" (ngSubmit)="onSubmit()" class="space-y-lg">
     <div class="relative floating-label-input group">
       <input 
         type="email"
@@ -52,6 +73,29 @@
       </div>
     </div>
 
+    @if (mode() === 'password') {
+      <div class="relative floating-label-input group">
+        <input
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          #passwordCtrl="ngModel"
+          required
+          id="password"
+          autocomplete="current-password"
+          class="peer w-full px-md py-4 rounded-lg border border-outline-variant bg-transparent text-body-md focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder-transparent"
+          placeholder=" "
+        />
+        <label
+          for="password"
+          class="absolute left-md top-4 text-body-md text-secondary transition-all origin-[0] transform peer-focus:-translate-y-6 peer-focus:scale-85 peer-focus:text-primary peer-focus:bg-surface-container-lowest peer-focus:px-1 peer-[&:not(:placeholder-shown)]:-translate-y-6 peer-[&:not(:placeholder-shown)]:scale-85 peer-[&:not(:placeholder-shown)]:bg-surface-container-lowest peer-[&:not(:placeholder-shown)]:px-1 pointer-events-none"
+        >
+          Password
+        </label>
+        <p class="mt-xs text-label-sm text-secondary">Forgot your password? Ask your clinic administrator to reset it.</p>
+      </div>
+    }
+
     <button 
       type="submit"
       [disabled]="loginForm.invalid || isLoading"
@@ -60,7 +104,7 @@
       @if (isLoading) {
         <span class="material-symbols-outlined animate-spin">progress_activity</span>
       }
-      <span>{{ isLoading ? 'Sending...' : 'Send OTP' }}</span>
+      <span>{{ mode() === 'password' ? (isLoading ? 'Signing in...' : 'Sign in') : (isLoading ? 'Sending...' : 'Send OTP') }}</span>
       <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
     </button>
   </form>

@@ -8,7 +8,8 @@ import { vi } from 'vitest';
 
 function createLoginEmail() {
   const sendOtp = vi.fn().mockReturnValue(of({ success: true }));
-  const authSpy = { sendOtp, pendingEmail: null, pendingTenantCode: null, loginStep: { set: vi.fn() } };
+  const login = vi.fn().mockReturnValue(of({ success: true, data: { requiresOtp: true } }));
+  const authSpy = { sendOtp, login, pendingEmail: null, pendingTenantCode: null, loginStep: { set: vi.fn() } };
   const routerSpy = { navigate: vi.fn() };
   const tenantContextSpy = { tenant: vi.fn().mockReturnValue({ tenantId: 't1', name: 'Cliniva', status: 'ACTIVE' }) };
   const route = { parent: { snapshot: { params: { hospitalCode: 'test-hospital' } } } };
@@ -164,6 +165,82 @@ describe('LoginEmail', () => {
       component.goToChangePassword();
       expect(authSpy.pendingEmail).toBe('sai@clinic.test');
       expect(routerSpy.navigate).toHaveBeenCalledWith(['/test-hospital/change-password']);
+    });
+  });
+
+  describe('sign in with password', () => {
+    it('uses the emailed code by default and offers the password option beside it', () => {
+      const { component } = createLoginEmail();
+      expect(component.mode()).toBe('code');
+      component.showPassword();
+      expect(component.mode()).toBe('password');
+      component.showCode();
+      expect(component.mode()).toBe('code');
+    });
+
+    it('submits the form to the code step in code mode, never to the password call', () => {
+      const { component, authSpy } = createLoginEmail();
+      component.email = 'admin@cliniva.com';
+      component.onSubmit();
+      expect(authSpy.sendOtp).toHaveBeenCalled();
+      expect(authSpy.login).not.toHaveBeenCalled();
+    });
+
+    it('checks the password, then goes to the code step with the email kept', () => {
+      const { component, authSpy, routerSpy } = createLoginEmail();
+      component.email = 'admin@cliniva.com';
+      component.showPassword();
+      component.password = 'Correct-Horse-1';
+      component.onSubmit();
+      expect(authSpy.login).toHaveBeenCalledWith('admin@cliniva.com', 'Correct-Horse-1');
+      expect(authSpy.pendingEmail).toBe('admin@cliniva.com');
+      expect(authSpy.pendingTenantCode).toBe('test-hospital');
+      expect(authSpy.loginStep.set).toHaveBeenCalledWith('otp');
+      expect(routerSpy.navigate).toHaveBeenCalledWith(['/test-hospital/otp']);
+      expect(component.password).toBe('');
+    });
+
+    it('asks for the password when none is typed, without calling the server', () => {
+      const { component, authSpy } = createLoginEmail();
+      component.email = 'admin@cliniva.com';
+      component.showPassword();
+      component.password = '';
+      component.onSubmit();
+      expect(component.errorMessage).toBe('Please enter your password.');
+      expect(authSpy.login).not.toHaveBeenCalled();
+    });
+
+    it('shows the lock message after too many wrong passwords and clears the typed password', () => {
+      const { component, authSpy } = createLoginEmail();
+      const lock = 'Too many wrong passwords. You can try again after 10:15, or reset your password.';
+      authSpy.login.mockReturnValue(throwError(() => ({ status: 429, error: { message: lock } })));
+      component.email = 'admin@cliniva.com';
+      component.showPassword();
+      component.password = 'wrong-guess';
+      component.onSubmit();
+      expect(component.errorMessage).toBe(lock);
+      expect(component.password).toBe('');
+      expect(component.isLoading).toBe(false);
+    });
+
+    it('says a wrong password plainly', () => {
+      const { component, authSpy } = createLoginEmail();
+      authSpy.login.mockReturnValue(throwError(() => ({ status: 401, error: { message: 'Invalid email or password' } })));
+      component.email = 'admin@cliniva.com';
+      component.showPassword();
+      component.password = 'nope';
+      component.onSubmit();
+      expect(component.errorMessage).toBe('Invalid email or password');
+    });
+
+    it('offers to set a new password when the server requires one', () => {
+      const { component, authSpy } = createLoginEmail();
+      authSpy.login.mockReturnValue(throwError(() => ({ error: { message: 'Password change required. Please reset your password before signing in.' } })));
+      component.email = 'sai@clinic.test';
+      component.showPassword();
+      component.password = 'Temp-Pass-1';
+      component.onSubmit();
+      expect(component.passwordChangeRequired).toBe(true);
     });
   });
 });
