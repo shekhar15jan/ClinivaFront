@@ -192,7 +192,7 @@ describe('LoginEmail', () => {
       component.showPassword();
       component.password = 'Correct-Horse-1';
       component.onSubmit();
-      expect(authSpy.login).toHaveBeenCalledWith('admin@cliniva.com', 'Correct-Horse-1');
+      expect(authSpy.login).toHaveBeenCalledWith('admin@cliniva.com', 'Correct-Horse-1', 'test-hospital');
       expect(authSpy.pendingEmail).toBe('admin@cliniva.com');
       expect(authSpy.pendingTenantCode).toBe('test-hospital');
       expect(authSpy.loginStep.set).toHaveBeenCalledWith('otp');

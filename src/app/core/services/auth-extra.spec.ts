@@ -106,6 +106,16 @@ describe('AuthService — Full Coverage', () => {
     });
   });
 
+  describe('login with clinic code (CLIN-R7-02)', () => {
+    it('sends the clinic code so an email used at several clinics is resolved', () => {
+      service.login('test@test.com', 'password', 'acme-clinic').subscribe();
+
+      const req = httpMock.expectOne(`${apiUrl}/auth/login`);
+      expect(req.request.body).toEqual({ email: 'test@test.com', password: 'password', tenantCode: 'acme-clinic' });
+      req.flush({ success: true, data: { requiresOtp: true, message: 'OTP sent' }, message: '', timestamp: '', requestId: '' });
+    });
+  });
+
   describe('verifyPassword', () => {
     it('should POST verify-password', () => {
       service.verifyPassword('test@test.com', 'password').subscribe((res) => {

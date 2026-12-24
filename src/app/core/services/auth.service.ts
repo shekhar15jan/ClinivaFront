@@ -106,8 +106,10 @@ export class AuthService {
     };
   }
 
-  login(email: string, password: string): Observable<ApiResponse<{ requiresOtp: boolean; message: string }>> {
-    return this.http.post<ApiResponse<{ requiresOtp: boolean; message: string }>>(`${this.apiUrl}/auth/login`, { email, password });
+  /** `tenantCode`: the clinic in the sign-in link; needed when the same email is used at more than one clinic. */
+  login(email: string, password: string, tenantCode?: string): Observable<ApiResponse<{ requiresOtp: boolean; message: string }>> {
+    const body = tenantCode ? { email, password, tenantCode } : { email, password };
+    return this.http.post<ApiResponse<{ requiresOtp: boolean; message: string }>>(`${this.apiUrl}/auth/login`, body);
   }
 
   verifyPassword(email: string, password: string): Observable<ApiResponse<{ success: boolean; requiresOtp: boolean; message: string }>> {

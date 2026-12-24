@@ -128,7 +128,7 @@ export class LoginEmail implements OnInit {
     this.passwordChangeRequired = false;
 
     this.authService
-      .login(this.email, this.password)
+      .login(this.email, this.password, this.hospitalCode)
       .subscribe({
         next: () => {
           this.password = '';
