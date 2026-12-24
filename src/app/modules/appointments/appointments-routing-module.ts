@@ -4,6 +4,7 @@ import { inject } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service';
 import { AppointmentCalendar } from './pages/appointment-calendar/appointment-calendar';
 import { BookingFlow } from './pages/booking-flow/booking-flow';
+import { QueueBoard } from './pages/queue-board/queue-board';
 
 /** Booking and changing appointments needs APPOINTMENT_MANAGE (the API refuses others). */
 const frontDeskOnly: CanActivateFn = (route) => {
@@ -13,7 +14,8 @@ const frontDeskOnly: CanActivateFn = (route) => {
 
 const routes: Routes = [
   { path: '', component: AppointmentCalendar },
-  { path: 'book', component: BookingFlow, canActivate: [frontDeskOnly] }
+  { path: 'book', component: BookingFlow, canActivate: [frontDeskOnly] },
+  { path: 'queue', component: QueueBoard }
 ];
 
 @NgModule({

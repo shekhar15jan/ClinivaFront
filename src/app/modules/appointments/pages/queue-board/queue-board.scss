@@ -1,0 +1,132 @@
+// Queue board: works at 360 px. Token numbers are large so they read from across a reception desk.
+.queue {
+  padding: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__doctor select {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  &__next {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin: 12px 0;
+  }
+
+  &__call-next {
+    min-height: 56px;
+    min-width: 160px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border-radius: 10px;
+    border: none;
+    background: #796aee;
+    color: #fff;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__next-token {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  &__big {
+    font-size: 2rem;
+    font-weight: 700;
+    min-width: 56px;
+    text-align: center;
+  }
+
+  &__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 8px;
+  }
+
+  &__card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f4f2ff;
+
+    &--now {
+      background: #e6f7ec;
+    }
+
+    &--skipped {
+      background: #fff4e5;
+    }
+  }
+
+  &__name,
+  &__status,
+  &__time {
+    font-size: 1rem;
+  }
+
+  &__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    button,
+    > button {
+      min-height: 44px;
+      min-width: 88px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid #483f8e;
+      background: #fff;
+      color: #483f8e;
+      font-size: 1rem;
+      cursor: pointer;
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  &__empty,
+  &__error {
+    color: #555;
+  }
+
+  &__error {
+    color: #b00020;
+  }
+}
+
+@media (min-width: 600px) {
+  .queue__card {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .queue__actions {
+    grid-column: auto;
+  }
+}

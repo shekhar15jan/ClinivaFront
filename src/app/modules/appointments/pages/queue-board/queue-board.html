@@ -1,0 +1,104 @@
+<section class="queue" aria-labelledby="queue-title">
+  <header class="queue__head">
+    <h1 id="queue-title">Patient queue</h1>
+    <label class="queue__doctor">
+      <span>Doctor</span>
+      <select [(ngModel)]="selectedDoctorId" (ngModelChange)="load()" aria-label="Doctor">
+        @for (d of doctors; track d.id) {
+          <option [value]="d.id">{{ d.fullName }}</option>
+        }
+      </select>
+    </label>
+  </header>
+
+  @if (loadError) {
+    <p class="queue__error" role="alert">{{ loadError }}</p>
+  }
+
+  <div class="queue__next">
+    <button type="button" class="queue__call-next" (click)="callNext()" [disabled]="!nextToCall || busyKey !== null">
+      Call next
+    </button>
+    <p class="queue__next-token" aria-live="polite">
+      @if (nextToCall) {
+        Next: <strong class="queue__big">{{ nextToCall.tokenNumber }}</strong> {{ nextToCall.patientName }}
+      } @else {
+        No one is waiting.
+      }
+    </p>
+  </div>
+
+  @if (current.length) {
+    <h2>Now</h2>
+    <ul class="queue__list">
+      @for (t of current; track t.id) {
+        <li class="queue__card queue__card--now">
+          <span class="queue__big">{{ t.tokenNumber }}</span>
+          <span class="queue__name">{{ t.patientName }}</span>
+          <span class="queue__status">{{ t.status === 'CALLED' ? 'Called' : 'In consultation' }}</span>
+          <span class="queue__actions">
+            @if (t.status === 'CALLED') {
+              <button type="button" (click)="start(t)" [disabled]="busyKey !== null">Start</button>
+            }
+            <button type="button" (click)="done(t)" [disabled]="busyKey !== null">Done</button>
+            @if (t.status === 'CALLED') {
+              <button type="button" (click)="skip(t)" [disabled]="busyKey !== null">Skip</button>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  <h2>Waiting ({{ waiting.length }})</h2>
+  @if (waiting.length) {
+    <ul class="queue__list">
+      @for (t of waiting; track t.id) {
+        <li class="queue__card">
+          <span class="queue__big">{{ t.tokenNumber }}</span>
+          <span class="queue__name">{{ t.patientName }}</span>
+          <span class="queue__actions">
+            <button type="button" (click)="call(t)" [disabled]="busyKey !== null">Call</button>
+            <button type="button" (click)="skip(t)" [disabled]="busyKey !== null">Skip</button>
+          </span>
+        </li>
+      }
+    </ul>
+  } @else if (!isLoading) {
+    <p class="queue__empty">Nobody is waiting today.</p>
+  }
+
+  @if (skipped.length) {
+    <h2>Skipped</h2>
+    <ul class="queue__list">
+      @for (t of skipped; track t.id) {
+        <li class="queue__card queue__card--skipped">
+          <span class="queue__big">{{ t.tokenNumber }}</span>
+          <span class="queue__name">{{ t.patientName }}</span>
+          <span class="queue__actions">
+            <button type="button" (click)="call(t)" [disabled]="busyKey !== null">Call again</button>
+          </span>
+        </li>
+      }
+    </ul>
+  }
+
+  <h2>Today's appointments</h2>
+  @if (todaysAppointments.length) {
+    <ul class="queue__list">
+      @for (a of todaysAppointments; track a.id) {
+        <li class="queue__card">
+          <span class="queue__time">{{ a.appointmentTime.slice(0, 5) }}</span>
+          <span class="queue__name">{{ a.patient.fullName }}</span>
+          @if (checkedIn.has(a.id)) {
+            <span class="queue__status">Checked in</span>
+          } @else if (canCheckIn) {
+            <button type="button" (click)="checkIn(a)" [disabled]="busyKey !== null">Check in</button>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="queue__empty">No appointments left for today.</p>
+  }
+</section>
